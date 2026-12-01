@@ -1,0 +1,34 @@
+# Ideal English School ERP v5 Pro - Apache / LiteSpeed Configuration
+Options -Indexes
+DirectoryIndex index.php
+
+<IfModule mod_charset.c>
+  AddDefaultCharset UTF-8
+</IfModule>
+
+# Protect internal PHP directories and SQL files from direct HTTP access
+<FilesMatch "\.(sql|env|log|md)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(config|includes|database)/ - [F,L]
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.php$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set X-LiteSpeed-Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

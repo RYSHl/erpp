@@ -1,0 +1,269 @@
+/* ==========================================================================
+   IES SCHOOL ERP 5.0 - COMPLETE UNIFIED DESIGN SYSTEM & THEMES
+   Professional Argon-Inspired Theme Engine (Day & Night Mode) + Responsive Grid
+   ========================================================================== */
+
+/* 1. CSS VARIABLES: DAY MODE & NIGHT MODE */
+:root {
+  /* Default / Night Theme Variables (Deep Navy & Royal Blue) */
+  --bg-app: #0b0f19;
+  --bg-sidebar: #131b2e;
+  --bg-topbar: #131b2e;
+  --bg-card: #182234;
+  --bg-card-header: #151d2f;
+  --bg-card-hover: #1f2c42;
+  --bg-input: #131b2e;
+  --bg-input-focus: #0f1626;
+  --bg-table-th: #151d2f;
+  --bg-table-hover: rgba(255, 255, 255, 0.035);
+  --bg-dropdown: #182234;
+  --bg-modal: #182234;
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-focus: #3b82f6;
+  --border-light: rgba(255, 255, 255, 0.14);
+
+  /* Typography Colors */
+  --text-main: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+
+  /* Core Accent Colors */
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --secondary: #60a5fa;
+  --accent: #14b8a6;
+  --success: #10b981;
+  --success-hover: #059669;
+  --warning: #f59e0b;
+  --warning-hover: #d97706;
+  --danger: #ef4444;
+  --danger-hover: #dc2626;
+  --info: #06b6d4;
+  --info-hover: #0891b2;
+  --dark: #0f172a;
+  --light: #f8fafc;
+
+  /* Signature Stat Gradients */
+  --stat-purple: #8b5cf6;
+  --stat-purple-grad: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+  --stat-blue: #3b82f6;
+  --stat-blue-grad: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  --stat-yellow: #f59e0b;
+  --stat-yellow-grad: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  --stat-coral: #ef4444;
+  --stat-coral-grad: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+
+  /* Surface Tints & Interactive States (Night Mode) */
+  --bg-sidebar-brand: rgba(0, 0, 0, 0.15);
+  --bg-sidebar-footer: rgba(0, 0, 0, 0.12);
+  --bg-hover-subtle: rgba(255, 255, 255, 0.06);
+  --bg-active-nav: rgba(255, 255, 255, 0.1);
+  --nav-active-text: #ffffff;
+  --nav-hover-text: #ffffff;
+  --nav-active-icon: var(--info);
+  --bg-pill: rgba(255, 255, 255, 0.06);
+  --bg-pill-hover: rgba(255, 255, 255, 0.14);
+  --bg-subtle-panel: rgba(255, 255, 255, 0.03);
+  --bg-footer-panel: rgba(0, 0, 0, 0.15);
+  --bg-progress-track: rgba(255, 255, 255, 0.1);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.12);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
+
+  /* Radii & Elevation */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 50rem;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-stat: 0 8px 20px rgba(0, 0, 0, 0.2);
+  --sidebar-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+  --topbar-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+
+  /* Layout Dimensions */
+  --sidebar-w: 260px;
+  --topbar-h: 60px;
+}
+
+/* DAY MODE (Argon Inspired Clean Professional Light Theme) */
+body.theme-light,
+[data-theme="light"] {
+  --bg-app: #f1f5f9;
+  --bg-sidebar: #ffffff;
+  --bg-topbar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-header: #f8fafc;
+  --bg-card-hover: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-input-focus: #f8fafc;
+  --bg-table-th: #f1f5f9;
+  --bg-table-hover: rgba(15, 23, 42, 0.03);
+  --bg-dropdown: #ffffff;
+  --bg-modal: #ffffff;
+
+  /* Surface Tints & Interactive States (Day Mode) */
+  --bg-sidebar-brand: #f8fafc;
+  --bg-sidebar-footer: #f8fafc;
+  --bg-hover-subtle: #f1f5f9;
+  --bg-active-nav: #eff6ff;
+  --nav-active-text: #1e3a8a;
+  --nav-hover-text: #0f172a;
+  --nav-active-icon: #2563eb;
+  --bg-pill: #f1f5f9;
+  --bg-pill-hover: #e2e8f0;
+  --bg-subtle-panel: #f8fafc;
+  --bg-footer-panel: #f8fafc;
+  --bg-progress-track: #e2e8f0;
+  --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+  --scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
+
+  /* Crisp Light Borders */
+  --border-subtle: #e2e8f0;
+  --border-focus: #2563eb;
+  --border-light: #cbd5e1;
+
+  /* Typography Colors */
+  --text-main: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-inverse: #ffffff;
+
+  /* Deep Navy & Royal Blue Brand Palette */
+  --primary: #1e3a8a;
+  --primary-hover: #172554;
+  --secondary: #2563eb;
+  --accent: #0d9488;
+  --success: #16a34a;
+  --success-hover: #15803d;
+  --warning: #d97706;
+  --warning-hover: #b45309;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --info: #0284c7;
+  --info-hover: #0369a1;
+  --dark: #0f172a;
+  --light: #f8fafc;
+
+  /* Soft Light Shadows */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 24px -4px rgba(15, 23, 42, 0.1), 0 4px 8px -4px rgba(15, 23, 42, 0.05);
+  --shadow-stat: 0 6px 16px rgba(15, 23, 42, 0.12);
+  --sidebar-shadow: 2px 0 12px rgba(15, 23, 42, 0.06);
+  --topbar-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+/* Day Mode Crisp Badge & Surface Refinements */
+body.theme-light .badge-success { background: #dcfce7; color: #166534; }
+body.theme-light .badge-warning { background: #fef3c7; color: #92400e; }
+body.theme-light .badge-danger { background: #fee2e2; color: #991b1b; }
+body.theme-light .badge-info { background: #e0f2fe; color: #075985; }
+body.theme-light .badge-primary { background: #e0e7ff; color: #3730a3; }
+body.theme-light .badge-secondary { background: #e2e8f0; color: #334155; }
+
+body.theme-light .nav-item.active {
+  box-shadow: inset 3px 0 0 #2563eb;
+}
+
+body.theme-light .nav-badge.warning {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+body.theme-light .toast-item {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+}
+
+body.theme-light .toast-item button {
+  color: #475569 !important;
+}
+
+body.theme-light .btn-outline:hover {
+  background: rgba(2, 132, 199, 0.1);
+}
+
+/* 2. THEME SWITCHER COMPONENT IN TOPBAR */
+.theme-switcher-pill {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-card-header);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  padding: 2px;
+  gap: 2px;
+}
+
+.theme-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.2s ease;
+}
+
+.theme-btn:hover {
+  color: var(--text-main);
+}
+
+.theme-btn.active {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+}
+
+body.theme-light .theme-btn.active {
+  background: var(--secondary);
+}
+
+/* 3. BREADCRUMB BAR STYLING */
+.breadcrumb-container {
+  display: flex;
+  align-items: center;
+  padding: 10px 24px;
+  background: var(--bg-topbar);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.breadcrumb-trail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.bc-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bc-link:hover {
+  text-decoration: underline;
+}
+
+.bc-sep {
+  color: var(--border-light);
+  font-size: 11px;
+}
+
+.bc-current {
+  color: var(--text-main);
+  font-weight: 700;
+}

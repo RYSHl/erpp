@@ -1,0 +1,72 @@
+/* ==========================================================================
+   IES SCHOOL ERP - COREUI REACT DARK THEME DESIGN SYSTEM
+   Academic Session 2026-27 - Ideal English School, Dholai Bazaar
+   ========================================================================== */
+
+:root {
+  /* CoreUI Dark Theme Palette */
+  --bg-app: #1c202b;
+  --bg-sidebar: #212631;
+  --bg-topbar: #212631;
+  --bg-card: #282e3c;
+  --bg-card-header: #242a38;
+  --bg-card-hover: #2d3444;
+  --bg-input: #212631;
+  --bg-input-focus: #181c26;
+  --bg-table-th: #212631;
+  --bg-table-hover: rgba(255, 255, 255, 0.035);
+  --bg-dropdown: #242a38;
+  --bg-modal: #282e3c;
+  
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-focus: #5856d6;
+  --border-light: rgba(255, 255, 255, 0.14);
+  
+  /* Text Colors */
+  --text-main: #e4e7eb;
+  --text-secondary: #9da5b1;
+  --text-muted: #636f83;
+  --text-inverse: #ffffff;
+  
+  /* CoreUI Signature Stat Colors */
+  --stat-purple: #5856d6;
+  --stat-purple-grad: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --stat-blue: #3399ff;
+  --stat-blue-grad: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  --stat-yellow: #f9b115;
+  --stat-yellow-grad: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  --stat-coral: #e55353;
+  --stat-coral-grad: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  
+  /* Brand Accent Colors */
+  --primary: #5856d6;
+  --primary-hover: #4a48b8;
+  --success: #2eb85c;
+  --success-hover: #279e4f;
+  --warning: #f9b115;
+  --warning-hover: #d99a12;
+  --danger: #e55353;
+  --danger-hover: #c94444;
+  --info: #3399ff;
+  --info-hover: #2b82d9;
+  --dark: #212631;
+  --light: #e4e7eb;
+  
+  /* Radii */
+  --radius-sm: 4px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 50rem;
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-stat: 0 8px 20px rgba(0, 0, 0, 0.2);
+  
+  /* Sizing */
+  --sidebar-w: 260px;
+  --topbar-h: 64px;
+}

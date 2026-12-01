@@ -1,0 +1,44 @@
+/* ==========================================================================
+   TABLES & DATA PRESENTATION
+   ========================================================================== */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius);
+}
+
+.argon-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.argon-table th {
+  background-color: var(--bg-table-th);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.argon-table td {
+  padding: 0.85rem 1rem;
+  font-size: 0.86rem;
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.argon-table tbody tr:hover {
+  background-color: var(--bg-table-hover);
+}
+
+.argon-table tbody tr:last-child td {
+  border-bottom: 0;
+}

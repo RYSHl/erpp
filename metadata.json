@@ -1,0 +1,6 @@
+{
+  "name": "Ideal English School ERP",
+  "description": "Modular School Management ERP for Ideal English School, Dholai Bazaar (Academic Session 2026-27).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
