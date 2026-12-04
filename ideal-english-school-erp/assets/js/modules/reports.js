@@ -123,33 +123,42 @@ function renderReports() {
         </div>
       `;
     } else if (t === "dues") {
-      const dues = S.stu.filter(s => s.due > 0);
-      html = `
-        <div class="table-responsive">
-          <table class="argon-table">
-            <thead>
-              <tr><th>Adm No</th><th>Name</th><th>Class</th><th>Contact</th><th>Outstanding Due</th></tr>
-            </thead>
-            <tbody>
-              ${dues.map(s => `<tr><td>${esc(s.adm)}</td><td><b>${esc(s.name)}</b></td><td>Class ${rom(s.cls)}</td><td>${esc(s.phone)}</td><td style="color:var(--danger);font-weight:700;">${rs(s.due)}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
+      if (typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted()) {
+        html = `<div style="padding: 36px 20px; text-align: center; color: var(--text-muted);">&#128274; <b>Restricted Report:</b> Super Admin has restricted sensitive financial dues reports to Admin &amp; Super Admin roles.</div>`;
+      } else {
+        const dues = S.stu.filter(s => s.due > 0);
+        html = `
+          <div class="table-responsive">
+            <table class="argon-table">
+              <thead>
+                <tr><th>Adm No</th><th>Name</th><th>Class</th><th>Contact</th><th>Outstanding Due</th></tr>
+              </thead>
+              <tbody>
+                ${dues.map(s => `<tr><td>${esc(s.adm)}</td><td><b>${esc(s.name)}</b></td><td>Class ${rom(s.cls)}</td><td>${esc(s.phone)}</td><td style="color:var(--danger);font-weight:700;">${rs(s.due)}</td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
     } else if (t === "pays") {
-      html = `
-        <div class="table-responsive">
-          <table class="argon-table">
-            <thead>
-              <tr><th>Receipt #</th><th>Date</th><th>Student</th><th>Class</th><th>Mode</th><th>Amount</th></tr>
-            </thead>
-            <tbody>
-              ${(S.pays || []).map(p => `<tr><td>#${p.no}</td><td>${esc(p.date)}</td><td><b>${esc(p.name)}</b></td><td>Class ${rom(p.cls)}</td><td>${esc(p.mode)}</td><td><b>${rs(p.amt)}</b></td></tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      `;
+      if (typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted()) {
+        html = `<div style="padding: 36px 20px; text-align: center; color: var(--text-muted);">&#128274; <b>Restricted Report:</b> Super Admin has restricted fee collection ledgers to Admin &amp; Super Admin roles.</div>`;
+      } else {
+        html = `
+          <div class="table-responsive">
+            <table class="argon-table">
+              <thead>
+                <tr><th>Receipt #</th><th>Date</th><th>Student</th><th>Class</th><th>Mode</th><th>Amount</th></tr>
+              </thead>
+              <tbody>
+                ${(S.pays || []).map(p => `<tr><td>#${p.no}</td><td>${esc(p.date)}</td><td><b>${esc(p.name)}</b></td><td>Class ${rom(p.cls)}</td><td>${esc(p.mode)}</td><td><b>${rs(p.amt)}</b></td></tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
     } else if (t === "stf") {
+      const maskPay = typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted();
       html = `
         <div class="table-responsive">
           <table class="argon-table">
@@ -157,7 +166,7 @@ function renderReports() {
               <tr><th>ID</th><th>Name</th><th>Type</th><th>Designation</th><th>Phone</th><th>Basic</th></tr>
             </thead>
             <tbody>
-              ${S.stf.map(f => `<tr><td>IES-EMP-${f.id}</td><td><b>${esc(f.name)}</b></td><td>${esc(f.type)}</td><td>${esc(f.desig)}</td><td>${esc(f.phone)}</td><td>${rs(f.basic)}</td></tr>`).join("")}
+              ${S.stf.map(f => `<tr><td>IES-EMP-${f.id}</td><td><b>${esc(f.name)}</b></td><td>${esc(f.type)}</td><td>${esc(f.desig)}</td><td>${esc(f.phone)}</td><td>${maskPay ? '<span class="badge badge-secondary">Restricted</span>' : rs(f.basic)}</td></tr>`).join("")}
             </tbody>
           </table>
         </div>
@@ -218,13 +227,18 @@ function downloadFullAttendanceLogFromReports() {
 
 function downloadSelectedReportCsv() {
   const t = $("#reportTypeSelect").value;
+  const isSensitiveRestricted = typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted();
+  if (isSensitiveRestricted && (t === "dues" || t === "pays")) {
+    showToast("Sensitive financial CSV exports are restricted by Super Admin.", "warning");
+    return;
+  }
   let csvRows = [];
   let filename = "IES_Report.csv";
 
   if (t === "stu") {
     filename = "IES_Student_Register_2026-27.csv";
     csvRows = [["Admission No", "Roll", "Name", "Class", "Section", "Gender", "Father", "Mother", "Phone", "Due"]];
-    S.stu.forEach(s => csvRows.push([s.adm, s.roll, s.name, s.cls, s.sec || "A", s.gender, s.father, s.mother, s.phone, s.due]));
+    S.stu.forEach(s => csvRows.push([s.adm, s.roll, s.name, s.cls, s.sec || "A", s.gender, s.father, s.mother, s.phone, isSensitiveRestricted ? "Restricted" : s.due]));
   } else if (t === "att") {
     const targetDate = /^\d{4}-\d{2}-\d{2}$/.test(rep_attDate) ? rep_attDate : today();
     const clsTag = rep_attClass === "all" ? "AllClasses" : `Class-${rep_attClass}`;
@@ -253,7 +267,7 @@ function downloadSelectedReportCsv() {
   } else if (t === "stf") {
     filename = "IES_Staff_Register.csv";
     csvRows = [["ID", "Name", "Category", "Designation", "Phone", "Joining Date", "Basic Pay"]];
-    S.stf.forEach(f => csvRows.push([f.id, f.name, f.type, f.desig, f.phone, f.join, f.basic]));
+    S.stf.forEach(f => csvRows.push([f.id, f.name, f.type, f.desig, f.phone, f.join, isSensitiveRestricted ? "Restricted" : f.basic]));
   } else if (t === "marks") {
     filename = "IES_Evaluation_Results.csv";
     csvRows = [["Admission No", "Roll", "Name", "Class", "Marks Obtained", "Max Marks", "Percentage", "Grade", "Result"]];

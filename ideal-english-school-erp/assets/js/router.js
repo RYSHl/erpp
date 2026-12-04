@@ -27,7 +27,57 @@ function navigateTo(viewName) {
     window.scrollTo(0, 0);
   };
 
-  // Delegate custom views to modern handler if present
+  // 0. Global Super Admin Maintenance Mode check for non-admin sessions
+  const sa = (window.S && S.superadmin) ? S.superadmin : null;
+  if (sa && sa.globalSettings && sa.globalSettings.maintenanceMode && !["SuperAdmin", "Admin"].includes(currentRole)) {
+    const msg = sa.globalSettings.maintenanceMessage || "System is temporarily offline for scheduled maintenance.";
+    const banner = $("#headerBanner");
+    if (banner) banner.innerHTML = `<div class="banner-inner"><div class="banner-text"><h1 class="banner-title">Scheduled Maintenance</h1><p class="banner-sub">Access is temporarily paused by the Super Administrator</p></div></div>`;
+    const stats = $("#statCards");
+    if (stats) stats.innerHTML = "";
+    const container = $("#pageContent") || $("#mainContent");
+    if (container) {
+      container.innerHTML = `
+        <div class="card" style="max-width: 580px; margin: 40px auto; text-align: center; padding: 36px 28px; border-top: 4px solid var(--warning);">
+          <h2 style="font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin-bottom: 10px;">System Under Scheduled Maintenance</h2>
+          <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 22px;">${esc(msg)}</p>
+          <button class="btn btn-primary" onclick="if (typeof logoutUser === 'function') logoutUser();">Return to Sign In</button>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  // 1. Check module active status, account lock, disabled role, and Super Admin allowedViews BEFORE portal dispatch
+  const perm = (typeof ROLE_PERMISSIONS !== "undefined" && ROLE_PERMISSIONS[currentRole]) || ROLE_PERMISSIONS.Admin;
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const activeUid = (sessUser && sessUser.userId) || window.activeUserId || null;
+  const ov = (sa && typeof sa_resolveUserOverride === "function") ? sa_resolveUserOverride(sa, activeUid, currentRole) : null;
+  const roleDef = (sa && sa.roles && sa.roles[currentRole]) || null;
+
+  if (currentRole !== "SuperAdmin") {
+    if (roleDef && (roleDef.status === "disabled" || roleDef.status === "inactive")) {
+      renderAccessDenied(viewName, perm);
+      return;
+    }
+    if (ov && ov.isLocked) {
+      renderAccessDenied(viewName, perm);
+      return;
+    }
+    if (typeof sa_isModuleActive === "function" && !sa_isModuleActive(viewName)) {
+      renderAccessDenied(viewName, perm);
+      return;
+    }
+    const allowedList = typeof sa_getUserAllowedViews === "function"
+      ? sa_getUserAllowedViews(activeUid, currentRole)
+      : (perm.allowedViews || []);
+    if (!allowedList.includes(viewName)) {
+      renderAccessDenied(viewName, perm);
+      return;
+    }
+  }
+
+  // 2. Delegate custom portal views once Super Admin & module checks pass
   if (viewName === "thome") { renderTeacherWorkspace(); finishPortalRoute("thome"); return; }
   if (viewName === "shome") { renderStudentLearning(); finishPortalRoute("shome"); return; }
   if (viewName === "tprof") {
@@ -59,28 +109,7 @@ function navigateTo(viewName) {
   if (viewName === "satt") { openStudentAttendanceHistory(targetStuId); renderStudentLearning(); finishPortalRoute("shome"); return; }
   if (viewName === "sfee") { openStudentFeeQuickModal(targetStuId); renderStudentLearning(); finishPortalRoute("shome"); return; }
   if (viewName === "sprn") { openStudentAdmitCard(targetStuId); renderStudentLearning(); finishPortalRoute("shome"); return; }
-  // Check if module is globally disabled by Super Admin
-  if (currentRole !== "SuperAdmin" && typeof sa_isModuleActive === "function" && !sa_isModuleActive(viewName)) {
-    renderAccessDenied(viewName, ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS.Admin);
-    return;
-  }
 
-  // Check if user has individual override access
-  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : null;
-  const activeUid = (sessUser && sessUser.userId) || window.activeUserId || (currentRole === 'Teacher' ? 2 : (currentRole === 'Accounts' ? 3 : 1));
-  let userHasOverride = false;
-  if (window.S && S.superadmin && S.superadmin.userOverrides && S.superadmin.userOverrides[activeUid]) {
-    const uov = S.superadmin.userOverrides[activeUid];
-    if (uov.additionalViews && uov.additionalViews.includes(viewName) && !uov.isLocked) {
-      userHasOverride = true;
-    }
-  }
-
-  const perm = ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS.Admin;
-  if (!userHasOverride && !perm.allowedViews.includes(viewName)) {
-    renderAccessDenied(viewName, perm);
-    return;
-  }
   currentView = viewName;
 
   // Update sidebar & mobile bottom dock active classes
@@ -91,7 +120,8 @@ function navigateTo(viewName) {
     updateMobileBottomNavActive(viewName);
   }
 
-  // Update breadcrumb
+  const isTeacherView = currentRole === "Teacher";
+  const isStudentView = currentRole === "Student" || currentRole === "Parent";
   const titles = {
     dash: "Dashboard",
     thome: "Teacher Workspace",
@@ -102,8 +132,8 @@ function navigateTo(viewName) {
     adm: "Admissions",
     att: "Daily Attendance",
     acad: "Academic Management Flow Hub",
-    sub: "My Subjects",
-    cls: "Classes & Sections",
+    sub: isTeacherView ? "My Subjects" : "Subject Management",
+    cls: isTeacherView ? "My Assigned Classes" : "Classes & Sections",
     fee: "Fee Counter",
     exp: "Expenses & Accounts",
     exm: "4-Evaluation Marks",
@@ -113,8 +143,8 @@ function navigateTo(viewName) {
     proxy: "Proxy Classes & Extra Pay",
     tproxy: "Proxy Classes & Extra Pay",
     pay: "Payroll",
-    tt: "Timetable",
-    hw: "Homework",
+    tt: isTeacherView ? "My Weekly Timetable" : (isStudentView ? "Class Timetable" : "Timetable"),
+    hw: isStudentView ? "My Homework & Tasks" : "Homework",
     not: "Notices",
     iep: "IEP Support",
     por: "Parent Portal",

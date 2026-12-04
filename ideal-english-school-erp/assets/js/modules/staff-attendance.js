@@ -312,6 +312,7 @@ function renderStaffAttendance() {
 
   $("#leaveApplicationForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "submit leave application", isTeacherPanel ? "tatt" : "stf_att")) return;
     const sid = isTeacherPanel && selfStaff ? Number(selfStaff.id) : parseInt($("#lvStaffSelect").value, 10);
     const f = isTeacherPanel && selfStaff ? selfStaff : S.stf.find(x => x.id === sid);
     const from = $("#lvFromDate").value;
@@ -345,6 +346,7 @@ function isTeacherSelfOnlyStaffMode() {
 }
 
 function cycleStaffAttendance(id) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "mark staff attendance", isTeacherSelfOnlyStaffMode() ? "tatt" : "stf_att")) return;
   if (isTeacherSelfOnlyStaffMode()) {
     const activeSess = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
     const selfStaff = (typeof getActiveSessionStaff === "function" ? getActiveSessionStaff() : null)
@@ -365,6 +367,7 @@ function cycleStaffAttendance(id) {
 }
 
 function markAllStaffPresent() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "mark all staff present", "stf_att")) return;
   if (isTeacherSelfOnlyStaffMode()) {
     if (typeof toast === "function") toast("Only Principal or Admin can mark all staff present.", "error");
     return;
@@ -379,6 +382,7 @@ function markAllStaffPresent() {
 }
 
 function decideLeaveRequest(idx, decision) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "decide staff leave request", "stf_att")) return;
   if (isTeacherSelfOnlyStaffMode() || (typeof hasPermission === "function" && !hasPermission("canApproveLeave"))) {
     if (typeof toast === "function") toast("Only Principal or Admin can approve or reject leave requests.", "error");
     return;

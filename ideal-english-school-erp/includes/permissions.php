@@ -42,6 +42,11 @@ function iesGetRolePermissions(): array
             'defaultView'  => 'shome',
             'allowedViews' => ['shome', 'sprof', 'tt', 'satt', 'hw', 'exm', 'sfee', 'sprn', 'not'],
         ],
+        'Student' => [
+            'name'         => 'Student Portal',
+            'defaultView'  => 'shome',
+            'allowedViews' => ['shome', 'sprof', 'tt', 'satt', 'hw', 'exm', 'sfee', 'sprn', 'not'],
+        ],
     ];
 }
 

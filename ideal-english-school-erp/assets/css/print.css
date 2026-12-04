@@ -444,15 +444,465 @@
   line-height: 1.35;
   color: #333;
 }
-/* Print CSS */
+/* 4. Official Institutional A4 Documents (Marksheet, Character, Bonafide, TC) */
+.ies-doc-preview-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding: 6px 0;
+}
+.ies-doc-page {
+  --ies-navy: #14284b;
+  --ies-gold: #a8812f;
+  --ies-ink: #1b2333;
+  --ies-muted: #566175;
+  --ies-tint: #eef2f8;
+  --ies-line: #c3cbda;
+  width: 210mm;
+  min-height: 297mm;
+  height: 297mm;
+  margin: 0 auto 14px auto;
+  background: #ffffff !important;
+  color: var(--ies-ink) !important;
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.5;
+  padding: 9mm;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.16);
+  text-align: left;
+  page-break-after: always;
+  break-after: page;
+}
+.ies-doc-page * {
+  box-sizing: border-box;
+}
+.ies-doc-frame {
+  height: 100%;
+  border: 2pt solid var(--ies-navy);
+  padding: 1.6mm;
+  position: relative;
+  background: #ffffff;
+}
+.ies-doc-frame-in {
+  height: 100%;
+  border: 0.6pt solid var(--ies-gold);
+  padding: 7.5mm 10mm 6mm;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.ies-doc-frame-in::before,
+.ies-doc-frame-in::after {
+  content: "";
+  position: absolute;
+  width: 5mm;
+  height: 5mm;
+  background: var(--ies-gold);
+  transform: rotate(45deg);
+  left: -2.6mm;
+  top: -2.6mm;
+}
+.ies-doc-frame-in::after {
+  left: auto;
+  right: -2.6mm;
+  top: auto;
+  bottom: -2.6mm;
+}
+.ies-doc-mono {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-size: 145pt;
+  font-weight: 700;
+  letter-spacing: 8pt;
+  color: var(--ies-navy);
+  opacity: 0.045;
+  pointer-events: none;
+  white-space: nowrap;
+  user-select: none;
+}
+.ies-doc-letterhead {
+  display: grid;
+  grid-template-columns: 24mm 1fr 24mm;
+  align-items: center;
+  column-gap: 3mm;
+  padding-bottom: 3.5mm;
+  border-bottom: 2pt solid var(--ies-navy);
+  position: relative;
+}
+.ies-doc-letterhead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4.2pt;
+  border-bottom: 0.6pt solid var(--ies-gold);
+}
+.ies-doc-logo {
+  width: 22mm;
+  height: 22mm;
+  border: 1pt solid var(--ies-gold);
+  border-radius: 50%;
+  padding: 1mm;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.ies-doc-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.ies-doc-lh-text {
+  text-align: center;
+  white-space: nowrap;
+}
+.ies-doc-lh-text h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24pt;
+  line-height: 1.15;
+  letter-spacing: 2pt;
+  font-weight: 700;
+  color: var(--ies-navy) !important;
+}
+.ies-doc-lh-text .aff {
+  margin: 1.2mm 0 0;
+  font-size: 9.8pt;
+  font-style: italic;
+  color: var(--ies-gold) !important;
+  font-weight: 700;
+}
+.ies-doc-lh-text .addr {
+  margin: 0.8mm 0 0;
+  font-size: 10pt;
+  letter-spacing: 0.5pt;
+  color: var(--ies-ink) !important;
+  font-weight: 600;
+}
+.ies-doc-lh-text .codes {
+  margin: 0.8mm 0 0;
+  font-size: 8.8pt;
+  color: var(--ies-muted) !important;
+}
+.ies-doc-title {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  margin: 7.5mm 0 4.5mm;
+}
+.ies-doc-title::before,
+.ies-doc-title::after {
+  content: "";
+  flex: 1;
+  border-top: 0.8pt solid var(--ies-gold);
+}
+.ies-doc-title h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15.5pt;
+  letter-spacing: 2.2pt;
+  font-weight: 700;
+  color: var(--ies-navy) !important;
+  white-space: nowrap;
+}
+.ies-doc-session {
+  text-align: center;
+  font-size: 11pt;
+  color: var(--ies-muted) !important;
+  margin: -1.5mm 0 4.5mm;
+}
+.ies-doc-session b {
+  color: var(--ies-navy);
+}
+.ies-doc-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11pt;
+  margin-bottom: 4.5mm;
+  color: var(--ies-ink);
+}
+.ies-doc-dup-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1pt solid #b91c1c;
+  color: #b91c1c;
+  font-family: Arial, sans-serif;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.8pt;
+  text-transform: uppercase;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.ies-doc-body-text {
+  font-size: 12.6pt;
+  line-height: 2.1;
+  text-align: justify;
+  margin: 3mm 0;
+  position: relative;
+  color: var(--ies-ink);
+}
+.ies-doc-v {
+  font-weight: 700;
+  color: var(--ies-navy);
+  border-bottom: 0.6pt dotted var(--ies-navy);
+  padding: 0 1mm;
+}
+.ies-doc-info {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.6pt;
+  margin-bottom: 4mm;
+  position: relative;
+}
+.ies-doc-info td {
+  padding: 1.4mm 2.5mm;
+  border: 0.6pt solid var(--ies-line);
+  color: var(--ies-ink);
+}
+.ies-doc-info td.k {
+  background: var(--ies-tint);
+  color: var(--ies-navy);
+  font-weight: 600;
+  width: 21%;
+}
+.ies-doc-marks {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.4pt;
+  margin-bottom: 4mm;
+  position: relative;
+}
+.ies-doc-marks th,
+.ies-doc-marks td {
+  border: 0.6pt solid var(--ies-line);
+  padding: 1.6mm 2mm;
+  text-align: center;
+  color: var(--ies-ink);
+}
+.ies-doc-marks th {
+  background: var(--ies-navy);
+  color: #ffffff;
+  font-weight: 700;
+  border-color: var(--ies-navy);
+}
+.ies-doc-marks td.sub,
+.ies-doc-marks th.sub {
+  text-align: left;
+}
+.ies-doc-marks tbody tr:nth-child(even) {
+  background: #f7f9fc;
+}
+.ies-doc-marks tr.fm th {
+  background: var(--ies-tint);
+  color: var(--ies-navy);
+  font-weight: 400;
+  font-size: 9pt;
+  padding: 0.8mm 2mm;
+  border-color: var(--ies-line);
+}
+.ies-doc-marks td.tot {
+  font-weight: 700;
+  color: var(--ies-navy);
+}
+.ies-doc-marks small {
+  font-size: 7.8pt;
+  font-weight: 400;
+  color: var(--ies-muted);
+}
+.ies-doc-marks tr.total td {
+  font-weight: 700;
+  background: var(--ies-tint);
+  color: var(--ies-navy);
+  border-top: 1.2pt solid var(--ies-navy);
+}
+.ies-doc-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3mm;
+  margin-bottom: 3.5mm;
+  position: relative;
+}
+.ies-doc-summary > div {
+  border: 0.6pt solid var(--ies-line);
+  border-top: 2pt solid var(--ies-gold);
+  padding: 1.8mm 3mm;
+  font-size: 11.5pt;
+  font-weight: 700;
+  color: var(--ies-navy);
+  background: #ffffff;
+}
+.ies-doc-summary b {
+  display: block;
+  font-size: 8.8pt;
+  font-weight: 400;
+  color: var(--ies-muted);
+  margin-bottom: 0.5mm;
+}
+.ies-doc-line {
+  font-size: 10.8pt;
+  margin-bottom: 1.8mm;
+  position: relative;
+  color: var(--ies-ink);
+}
+.ies-doc-grade-key {
+  font-size: 8.3pt;
+  color: var(--ies-muted);
+  margin-top: 1mm;
+}
+.ies-doc-spacer {
+  flex: 1;
+  min-height: 4mm;
+}
+.ies-doc-sign-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-size: 10.8pt;
+  text-align: center;
+  margin-top: 4mm;
+  position: relative;
+}
+.ies-doc-sig-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ies-doc-sig-img {
+  height: 10mm;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 0.5mm;
+}
+.ies-doc-sig {
+  width: 54mm;
+  border-top: 0.7pt solid var(--ies-ink);
+  padding-top: 1.3mm;
+  font-weight: 700;
+  color: var(--ies-navy);
+}
+.ies-doc-sig small {
+  display: block;
+  font-weight: 400;
+  color: var(--ies-muted);
+  font-size: 8.8pt;
+}
+.ies-doc-seal {
+  width: 26mm;
+  height: 26mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transform: rotate(-8deg);
+}
+.ies-doc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 6mm;
+  font-size: 8.8pt;
+  color: var(--ies-muted);
+  border-top: 0.6pt solid var(--ies-gold);
+  margin-top: 3.5mm;
+  padding-top: 2mm;
+  position: relative;
+}
+.ies-doc-foot .vf {
+  text-align: right;
+}
+.ies-doc-foot a {
+  color: var(--ies-navy);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Transfer Certificate structured table inside .ies-doc-page */
+.ies-doc-tc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.6pt;
+  margin-top: 2mm;
+  position: relative;
+}
+.ies-doc-tc-table td {
+  padding: 2mm 2.5mm;
+  border-bottom: 0.6pt solid var(--ies-line);
+  color: var(--ies-ink);
+}
+.ies-doc-tc-table td:first-child {
+  width: 48%;
+  color: var(--ies-muted);
+}
+.ies-doc-tc-table td:last-child {
+  font-weight: 700;
+  color: var(--ies-navy);
+}
+
+/* Global Print Rules */
+#printTarget {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 8mm;
+}
+
 @media print {
-  body { background: #fff !important; }
-  .app-container, .modal-overlay, .notif-dropdown { display: none !important; }
+  html, body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  body > *:not(#printTarget) {
+    display: none !important;
+  }
+  .app-container,
+  .modal-overlay,
+  #modalContainer,
+  .notif-dropdown,
+  .login-overlay,
+  #toastContainer {
+    display: none !important;
+  }
   #printTarget {
     display: block !important;
+    position: static !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
+    background: #ffffff !important;
+  }
+  .ies-doc-preview-wrap {
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .ies-doc-page {
+    margin: 0 auto !important;
+    box-shadow: none !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    break-inside: avoid !important;
+  }
+  .ies-doc-page:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
   }
   .pg {
     page-break-after: always !important;
@@ -461,9 +911,12 @@
     margin: 0 auto !important;
     box-shadow: none !important;
   }
+  .pg:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 }
-#printTarget { display: none; }

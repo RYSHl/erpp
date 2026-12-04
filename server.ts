@@ -218,6 +218,28 @@ const serverStateStore: ServerStateStore = loadServerStateStore();
 
 function syncRuntimeAccountsFromState(stateObj: Record<string, any> | null): void {
   if (!stateObj || typeof stateObj !== 'object') return;
+  const overrides = (stateObj.superadmin && typeof stateObj.superadmin === 'object' && stateObj.superadmin.userOverrides && typeof stateObj.superadmin.userOverrides === 'object')
+    ? stateObj.superadmin.userOverrides
+    : {};
+  const isOverrideLocked = (idCandidates: Array<number | string | null | undefined>): boolean => {
+    for (const cid of idCandidates) {
+      if (cid === null || cid === undefined || cid === '') continue;
+      const ov = overrides[String(cid)];
+      if (ov && ov.isLocked === true) return true;
+    }
+    return false;
+  };
+  const expandCandidates = (
+    id: number | string | null | undefined,
+    staffId: number | string | null | undefined,
+    studentId: number | string | null | undefined
+  ): Array<number | string | null | undefined> => {
+    const out: Array<number | string | null | undefined> = [id, staffId, studentId];
+    if (staffId != null && Number(staffId) > 0) out.push(2000 + Number(staffId));
+    if (studentId != null && Number(studentId) > 0) out.push(1000 + Number(studentId));
+    return out;
+  };
+
   if (Array.isArray(stateObj.stu)) {
     for (const s of stateObj.stu) {
       if (!s || !s.adm) continue;
@@ -225,14 +247,16 @@ function syncRuntimeAccountsFromState(stateObj: Record<string, any> | null): voi
       const key = admStr.toLowerCase();
       const existing = runtimeAccounts.get(key);
       const pw = existing ? existing.password : formatDobPassword(s.dob, '01012010');
+      const accId = existing?.id || (1000 + Number(s.id || 0));
+      const locked = isOverrideLocked([accId, s.id, existing?.studentId]);
       runtimeAccounts.set(key, {
-        id: existing?.id || (1000 + Number(s.id || 0)),
+        id: accId,
         username: admStr,
         password: pw,
         role: 'Student',
         name: String(s.name || admStr),
         dept: `Class ${s.cls || '1'}`,
-        status: s.status === 'TC' ? 'disabled' : 'active',
+        status: s.status === 'TC' ? 'disabled' : (locked ? 'locked' : 'active'),
         studentId: Number(s.id) || existing?.studentId || null,
         staffId: null,
         mustChangePassword: existing ? existing.mustChangePassword : true,
@@ -246,18 +270,49 @@ function syncRuntimeAccountsFromState(stateObj: Record<string, any> | null): voi
       const key = code.toLowerCase();
       const existing = runtimeAccounts.get(key);
       const pw = existing ? existing.password : formatDobPassword(f.dob, '01011990');
+      const accId = existing?.id || (2000 + Number(f.id));
+      const locked = isOverrideLocked([accId, f.id]);
       runtimeAccounts.set(key, {
-        id: existing?.id || (2000 + Number(f.id)),
+        id: accId,
         username: code,
         password: pw,
         role: determineStaffRole(String(f.type || 'Teaching'), String(f.desig || 'TEACHER')),
         name: String(f.name || code),
         dept: String(f.type || 'Teaching') === 'Teaching' ? 'Academics' : 'Administration',
-        status: 'active',
+        status: locked ? 'locked' : 'active',
         studentId: null,
         staffId: Number(f.id),
         mustChangePassword: existing ? existing.mustChangePassword : true,
       });
+    }
+  }
+  if (stateObj.superadmin && Array.isArray(stateObj.superadmin.accounts)) {
+    for (const acc of stateObj.superadmin.accounts) {
+      if (!acc || !acc.username) continue;
+      const uname = String(acc.username).trim();
+      const key = uname.toLowerCase();
+      const existing = runtimeAccounts.get(key);
+      const pw = existing ? existing.password : String(acc.password || '123');
+      const accId = Number(acc.id || existing?.id || 3000);
+      const locked = isOverrideLocked(expandCandidates(accId, acc.staffId, acc.studentId)) || ['locked', 'disabled', 'suspended'].includes(String(acc.status || ''));
+      runtimeAccounts.set(key, {
+        id: accId,
+        username: uname,
+        password: pw,
+        role: String(acc.role || existing?.role || 'Teacher'),
+        name: String(acc.name || existing?.name || uname),
+        dept: String(acc.dept || existing?.dept || 'General'),
+        status: locked ? (acc.status === 'disabled' ? 'disabled' : 'locked') : 'active',
+        studentId: acc.studentId != null ? Number(acc.studentId) : existing?.studentId ?? null,
+        staffId: acc.staffId != null ? Number(acc.staffId) : existing?.staffId ?? null,
+        mustChangePassword: existing ? existing.mustChangePassword : Boolean(acc.mustChangePassword),
+      });
+    }
+  }
+  for (const [k, existing] of runtimeAccounts.entries()) {
+    const locked = isOverrideLocked(expandCandidates(existing.id, existing.staffId, existing.studentId));
+    if (locked && existing.status === 'active') {
+      runtimeAccounts.set(k, { ...existing, status: 'locked' });
     }
   }
 }
@@ -412,6 +467,9 @@ function sanitizeStateSyncAttendanceWrites(
 ): Record<string, any> {
   if (!existingState || typeof existingState !== 'object') {
     return nextState;
+  }
+  if (!['SuperAdmin', 'Admin'].includes(activeUser.role) && existingState.superadmin && typeof existingState.superadmin === 'object') {
+    nextState.superadmin = existingState.superadmin;
   }
   if (['SuperAdmin', 'Admin', 'Principal'].includes(activeUser.role)) {
     return nextState;
@@ -727,8 +785,27 @@ async function startServer() {
       }
 
       const matched = runtimeAccounts.get(username);
-      if (!matched || matched.status !== 'active' || (role && matched.role !== role) || !verifySecretEqual(matched.password, password)) {
+      if (!matched || (role && matched.role !== role) || !verifySecretEqual(matched.password, password)) {
         res.status(401).json({ success: false, message: 'Invalid username or password.' });
+        return;
+      }
+      const saState = serverStateStore.state?.superadmin;
+      const ov = saState?.userOverrides?.[String(matched.id)] ||
+        (matched.staffId ? saState?.userOverrides?.[String(matched.staffId)] : null) ||
+        (matched.staffId ? saState?.userOverrides?.[String(2000 + Number(matched.staffId))] : null) ||
+        (matched.studentId ? saState?.userOverrides?.[String(matched.studentId)] : null) ||
+        (matched.studentId ? saState?.userOverrides?.[String(1000 + Number(matched.studentId))] : null);
+      if (matched.status !== 'active' || ov?.isLocked) {
+        res.status(403).json({ success: false, message: ov?.lockReason ? `Account locked: ${ov.lockReason}` : 'This account has been locked or suspended by the Administrator.' });
+        return;
+      }
+      const roleCfg = matched.role !== 'SuperAdmin' ? saState?.roles?.[matched.role] : null;
+      if (roleCfg && (roleCfg.status === 'disabled' || roleCfg.status === 'inactive')) {
+        res.status(403).json({ success: false, message: `Role "${roleCfg.name || matched.role}" is currently disabled.` });
+        return;
+      }
+      if (saState?.globalSettings?.maintenanceMode && !['SuperAdmin', 'Admin'].includes(matched.role)) {
+        res.status(403).json({ success: false, message: saState.globalSettings.maintenanceMessage || 'System is under maintenance. Only Super Admin / Admin may sign in.' });
         return;
       }
 
@@ -791,20 +868,25 @@ async function startServer() {
       const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
       const password = typeof req.body?.password === 'string' ? req.body.password : '';
       const role = typeof req.body?.role === 'string' ? req.body.role.trim() : 'Student';
-      if (!username || !password) {
+      const existing = username ? runtimeAccounts.get(username.toLowerCase()) : undefined;
+      if (!username || (!password && !existing)) {
         res.status(400).json({ success: false, message: 'Username and password required.' });
         return;
       }
-      const existing = runtimeAccounts.get(username.toLowerCase());
-      const nextId = existing?.id || (Math.max(3000, ...Array.from(runtimeAccounts.values()).map((a) => a.id)) + 1);
+      const reqStatusRaw = typeof req.body?.status === 'string' ? req.body.status.trim().toLowerCase() : '';
+      const nextStatus = ['locked', 'disabled', 'suspended', 'active'].includes(reqStatusRaw)
+        ? reqStatusRaw
+        : (existing?.status || 'active');
+      const nextId = existing?.id || (Number(req.body?.id || 0) || (Math.max(3000, ...Array.from(runtimeAccounts.values()).map((a) => a.id)) + 1));
+      const shouldUpdatePw = Boolean(password && (!existing || req.body?.updatePassword === true));
       runtimeAccounts.set(username.toLowerCase(), {
         id: nextId,
         username,
-        password: existing ? existing.password : password,
+        password: shouldUpdatePw ? password : (existing ? existing.password : password),
         role,
-        name: typeof req.body?.name === 'string' ? req.body.name : username,
-        dept: typeof req.body?.dept === 'string' ? req.body.dept : 'General',
-        status: 'active',
+        name: typeof req.body?.name === 'string' ? req.body.name : (existing?.name || username),
+        dept: typeof req.body?.dept === 'string' ? req.body.dept : (existing?.dept || 'General'),
+        status: nextStatus,
         studentId: req.body?.studentId ? Number(req.body.studentId) : existing?.studentId ?? null,
         staffId: req.body?.staffId ? Number(req.body.staffId) : existing?.staffId ?? null,
         mustChangePassword: existing ? existing.mustChangePassword : true,
@@ -962,7 +1044,7 @@ async function startServer() {
         res.status(403).json({ success: false, message: 'Forbidden origin' });
         return;
       }
-      if (!['SuperAdmin', 'Admin', 'Principal', 'Accounts', 'DataOperator', 'Teacher'].includes(activeUser.role)) {
+      if (['Student', 'Parent'].includes(activeUser.role)) {
         res.status(403).json({ success: false, message: 'Only authorized staff/admin accounts can sync shared school state.' });
         return;
       }

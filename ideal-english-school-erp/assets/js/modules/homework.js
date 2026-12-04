@@ -6,6 +6,7 @@ function renderHomework() {
 }
 
 function deleteHomeworkTask(idx) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("delete", "delete homework assignment", "hw")) return;
   openConfirmModal({
     title: "Delete Assignment",
     message: "Delete this assignment task?",

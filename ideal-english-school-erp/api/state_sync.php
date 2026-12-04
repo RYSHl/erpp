@@ -450,6 +450,9 @@ function iesSanitizeAttendanceWritesForCaller(array $nextState, ?array $existing
     }
 
     $role = (string)($user["role"] ?? "");
+    if (!in_array($role, ["SuperAdmin", "Admin"], true) && isset($existingState["superadmin"]) && is_array($existingState["superadmin"])) {
+        $nextState["superadmin"] = $existingState["superadmin"];
+    }
     if (in_array($role, ["SuperAdmin", "Admin", "Principal"], true)) {
         return $nextState;
     }
@@ -658,8 +661,7 @@ function iesWriteStoredSharedState(PDO $pdo, array $state, array $user): int
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $allowedRoles = ["SuperAdmin", "Admin", "Principal", "Accounts", "DataOperator", "Teacher"];
-    if (!in_array($user["role"] ?? "", $allowedRoles, true)) {
+    if (in_array($user["role"] ?? "", ["Student", "Parent"], true)) {
         iesJsonResponse(["success" => false, "message" => "Only authorized staff/admin accounts can sync shared school state."], 403);
     }
 

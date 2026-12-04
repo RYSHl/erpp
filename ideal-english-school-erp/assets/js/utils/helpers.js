@@ -48,6 +48,94 @@ const hasPerm = (perm, classId) => {
   return true;
 };
 
+function guardActionPerm(perm = "edit", actionLabel = "perform this action", moduleKey = null) {
+  const mod = moduleKey || (typeof currentView !== "undefined" && currentView ? currentView : "dash");
+  const role = typeof currentRole === "string" ? currentRole : "";
+  const isEmergencyLocked = Boolean(
+    typeof S !== "undefined" && S && S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.emergencyLock
+  );
+  if (isEmergencyLocked && role !== "SuperAdmin") {
+    if (typeof showToast === "function") {
+      showToast(`Emergency Lockdown active: read-only mode prevents action (${actionLabel}).`, "warning");
+    }
+    return false;
+  }
+  if (typeof sa_hasPermission === "function" && !sa_hasPermission(mod, perm)) {
+    if (typeof showToast === "function") {
+      showToast(`Permission denied: '${perm}' access is restricted for ${actionLabel}.`, "warning");
+    }
+    return false;
+  }
+  return true;
+}
+
+function core_isSensitiveFinancialRestricted() {
+  const role = typeof currentRole === "string" ? currentRole : "";
+  if (role === "SuperAdmin" || role === "Admin") return false;
+  return Boolean(
+    typeof S !== "undefined" && S && S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.restrictSensitiveReports
+  );
+}
+
+function core_renderGlobalBannerMarkup() {
+  if (typeof S === "undefined" || !S || !S.superadmin) return "";
+  const role = typeof currentRole === "string" ? currentRole : "";
+  const gs = S.superadmin.globalSettings || {};
+  const blocks = [];
+
+  if (gs.emergencyLock) {
+    blocks.push(`
+      <div style="background: rgba(229, 83, 83, 0.12); border: 1px solid rgba(229, 83, 83, 0.45); border-left: 4px solid var(--danger); color: var(--text-main); border-radius: 10px; padding: 12px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 13px; line-height: 1.4;">
+          <b style="color: var(--danger);">&#128274; EMERGENCY READ-ONLY LOCKDOWN ACTIVE</b> &middot;
+          ${role === "SuperAdmin"
+            ? "Non-SuperAdmin write actions are currently suspended across the ERP."
+            : "System edits, submissions, and fee/attendance mutations are temporarily locked by Super Admin."}
+        </div>
+        ${role === "SuperAdmin" && typeof navigateTo === "function"
+          ? `<button class="btn btn-danger btn-sm" onclick="navigateTo('superadmin')">Manage Control Centre</button>`
+          : ""}
+      </div>
+    `);
+  }
+
+  const gsAnns = Array.isArray(gs.systemAnnouncements) ? gs.systemAnnouncements : [];
+  const topAnns = Array.isArray(S.superadmin.systemAnnouncements) ? S.superadmin.systemAnnouncements : [];
+  const anns = [...gsAnns, ...topAnns];
+  const matching = anns.filter(a => {
+    if (!a || a.active === false) return false;
+    const bodyText = String(a.text || a.msg || a.message || "").trim();
+    if (!bodyText) return false;
+    const t = String(a.targetRole || "All").trim().toLowerCase();
+    if (!t || t === "all" || t === "all users" || role === "SuperAdmin" || role === "Admin") return true;
+    if (t === "teachers" || t === "teacher") return role === "Teacher";
+    if (t === "students" || t === "student" || t === "parent") return role === "Student" || role === "Parent";
+    if (t === "staff") return !["Student", "Parent"].includes(role);
+    return t === role.toLowerCase();
+  });
+
+  if (matching.length > 0) {
+    const topAnn = matching[0];
+    const bodyText = topAnn.text || topAnn.msg || topAnn.message || "";
+    const prefixTitle = topAnn.title ? `<b>${esc(topAnn.title)}:</b> ` : "";
+    blocks.push(`
+      <div style="background: var(--bg-subtle-panel); border: 1px solid var(--border-subtle); border-left: 4px solid var(--info); color: var(--text-main); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="font-size: 13px; line-height: 1.45;">
+          <span class="badge badge-info" style="font-size: 10px; margin-right: 6px;">SYSTEM ANNOUNCEMENT</span>
+          ${prefixTitle}${esc(bodyText)}
+          ${topAnn.targetRole ? `<small style="color: var(--text-muted); margin-left: 8px;">(Target: ${esc(topAnn.targetRole)})</small>` : ""}
+          ${topAnn.time ? `<small style="color: var(--text-muted); margin-left: 8px;">&middot; ${esc(topAnn.time)}</small>` : ""}
+        </div>
+        ${role === "SuperAdmin" && typeof sa_clearAnnouncement === "function"
+          ? `<button class="btn btn-outline btn-sm" onclick="sa_clearAnnouncement('${esc(topAnn.id || "")}')">Dismiss</button>`
+          : ""}
+      </div>
+    `);
+  }
+
+  return blocks.join("");
+}
+
 
 // ==========================================
 // DYNAMIC CLASS-WISE FEE STRUCTURE ENGINE
@@ -225,59 +313,205 @@ const getMonthlyFee = c => {
   return f.h;
 };
 
-// Calculate 4-Evaluation Results for student
+// Format date strings as DD-MM-YYYY for official certificates & marksheets
+function iesFormatDateDMY(dateStr, fallback = "-") {
+  const clean = String(dateStr || "").trim();
+  if (!clean) return fallback;
+  const iso = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+  const dmy = clean.match(/^(\d{2})[.\/-](\d{2})[.\/-](\d{4})$/);
+  if (dmy) return `${dmy[1]}-${dmy[2]}-${dmy[3]}`;
+  return clean;
+}
+
+// Official Grading Scale: A+ (90-100), A (80-89), B+ (70-79), B (60-69), C (50-59), D (35-49), E (below 35)
+function iesGetProgressGrade(pct) {
+  if (pct === null || pct === undefined || isNaN(Number(pct))) {
+    return { grade: "-", remark: "Evaluations pending." };
+  }
+  const p = Number(pct);
+  if (p >= 90) return { grade: "A+", remark: "Outstanding performance! Keep excelling." };
+  if (p >= 80) return { grade: "A", remark: "Excellent performance. Keep up the high standard." };
+  if (p >= 70) return { grade: "B+", remark: "Very good performance. Keep up the effort." };
+  if (p >= 60) return { grade: "B", remark: "Good performance. Can aim even higher." };
+  if (p >= 50) return { grade: "C", remark: "Satisfactory progress. Steady practice recommended." };
+  if (p >= 35) return { grade: "D", remark: "Needs more consistent focus and revision." };
+  return { grade: "E", remark: "Needs extra academic support and remedial guidance." };
+}
+
+function iesIsAbsentMark(rawVal) {
+  const s = String(rawVal === undefined || rawVal === null ? "" : rawVal).trim().toUpperCase();
+  return s === "AB" || s === "A" || s === "ABSENT";
+}
+
+// Calculate 4-Evaluation Results for student (supports AB marks, column totals & custom subjects)
 const getStudentEvalResult = studentId => {
-  const studentMarks = (S.ev && S.ev[studentId]) || {};
+  const studentMarks = (typeof S !== "undefined" && S && S.ev && S.ev[studentId]) ? S.ev[studentId] : {};
+  const schemeList = (typeof EVS_SCHEME !== "undefined" && Array.isArray(EVS_SCHEME)) ? EVS_SCHEME : [];
+  const schemeSubjects = schemeList.map(item => ({ s: item.s, F: item.F, isExtra: false }));
+  const seenKeys = new Set(schemeSubjects.map(x => String(x.s).trim().toUpperCase()));
+
+  // Include any extra entered subjects recorded under S.ev[studentId]
+  Object.keys(studentMarks).forEach(subKey => {
+    const norm = String(subKey || "").trim().toUpperCase();
+    if (!norm || seenKeys.has(norm)) return;
+    const vals = studentMarks[subKey];
+    if (Array.isArray(vals) && vals.some(v => v !== undefined && v !== null && String(v).trim() !== "")) {
+      seenKeys.add(norm);
+      schemeSubjects.push({ s: norm, F: [50, 50, 50, 50], isExtra: true });
+    }
+  });
+
   let totalFm = 0;
   let totalMo = 0;
+  let schemeFm = 0;
   let totalCount = 0;
+  let slotCount = 0;
+  const colMo = [0, 0, 0, 0];
+  const colFm = [0, 0, 0, 0];
+  const colSchemeFm = [0, 0, 0, 0];
 
-  const rows = EVS_SCHEME.map(item => {
-    const vals = studentMarks[item.s] || [];
+  const rows = schemeSubjects.map(item => {
+    const vals = Array.isArray(studentMarks[item.s]) ? studentMarks[item.s] : [];
     let rowFm = 0;
     let rowMo = 0;
+    let rowSchemeFm = 0;
+    let rowEntered = 0;
     item.F.forEach((full, idx) => {
-      if (vals[idx] !== undefined && vals[idx] !== "") {
-        rowFm += full;
-        rowMo += Number(vals[idx]);
+      const fNum = Number(full) || 0;
+      rowSchemeFm += fNum;
+      colSchemeFm[idx] += fNum;
+      slotCount++;
+      const raw = vals[idx];
+      const hasVal = raw !== undefined && raw !== null && String(raw).trim() !== "";
+      if (hasVal) {
+        rowFm += fNum;
+        colFm[idx] += fNum;
         totalCount++;
+        rowEntered++;
+        if (!iesIsAbsentMark(raw)) {
+          const num = Number(raw);
+          if (!isNaN(num)) {
+            rowMo += num;
+            colMo[idx] += num;
+          }
+        }
       }
     });
     totalFm += rowFm;
     totalMo += rowMo;
+    schemeFm += rowSchemeFm;
+
+    const rowPct = rowFm > 0 ? (rowMo / rowFm) * 100 : null;
+    const rowGrade = iesGetProgressGrade(rowPct).grade;
+
     return {
       s: item.s,
       F: item.F,
       vals: vals,
       rowFm: rowFm,
-      rowMo: rowMo
+      rowMo: rowMo,
+      rowSchemeFm: rowSchemeFm,
+      rowEntered: rowEntered,
+      rowPct: rowPct,
+      rowGrade: rowGrade,
+      isExtra: Boolean(item.isExtra)
     };
   });
 
   const pct = totalFm > 0 ? (totalMo / totalFm) * 100 : null;
-  let grade = "-";
-  let gradeRemark = "-";
-  if (pct !== null) {
-    if (pct >= 90) { grade = "A+"; gradeRemark = "Outstanding"; }
-    else if (pct >= 80) { grade = "A"; gradeRemark = "Excellent"; }
-    else if (pct >= 60) { grade = "B"; gradeRemark = "Very Good"; }
-    else if (pct >= 45) { grade = "C"; gradeRemark = "Good"; }
-    else if (pct >= 33) { grade = "D"; gradeRemark = "Satisfactory"; }
-    else { grade = "F"; gradeRemark = "Needs Improvement"; }
-  }
+  const gradeInfo = iesGetProgressGrade(pct);
+  const isPassed = pct !== null && pct >= 35;
+  const resultLabel = totalCount === 0 ? "PENDING" : (isPassed ? "PASSED" : "FAIL");
 
   return {
     rows: rows,
     totalFm: totalFm,
     totalMo: totalMo,
+    schemeFm: schemeFm,
+    colMo: colMo,
+    colFm: colFm,
+    colSchemeFm: colSchemeFm,
     totalCount: totalCount,
+    slotCount: slotCount,
     pct: pct,
-    grade: grade,
-    gradeRemark: gradeRemark,
-    isComplete: totalCount >= 28,
-    isPassed: pct !== null && pct >= 33
+    grade: gradeInfo.grade,
+    gradeRemark: gradeInfo.remark,
+    resultLabel: resultLabel,
+    isComplete: slotCount > 0 && totalCount >= slotCount,
+    isPassed: isPassed
   };
 };
+
+// Attendance Summary from S.att for Official Progress Report
+function getStudentAttendanceSummary(studentId) {
+  const stuList = (typeof S !== "undefined" && S && Array.isArray(S.stu)) ? S.stu : [];
+  const s = stuList.find(x => Number(x.id) === Number(studentId));
+  if (!s || typeof S === "undefined" || !S || !S.att) {
+    return { present: 0, total: 0, pct: null, text: "-" };
+  }
+  const clsStr = String(s.cls || "");
+  let total = 0;
+  let present = 0;
+  Object.entries(S.att).forEach(([key, rec]) => {
+    const parts = String(key || "").split("|");
+    if (!rec || (parts.length > 1 && parts[1] !== clsStr)) return;
+    const status = rec[s.id] !== undefined ? rec[s.id] : rec[String(s.id)];
+    if (!status) return;
+    total++;
+    const code = String(status).trim().toUpperCase();
+    if (code === "P" || code === "T" || code === "L") present++;
+  });
+  const pct = total > 0 ? Math.round((present / total) * 100) : null;
+  return {
+    present,
+    total,
+    pct,
+    text: total > 0 ? `${present} / ${total}` : "-"
+  };
+}
+
+// Compute Class Rank (1-based competition ranking among classmates with marks)
+function getStudentClassRank(studentId) {
+  const stuList = (typeof S !== "undefined" && S && Array.isArray(S.stu)) ? S.stu : [];
+  const target = stuList.find(x => Number(x.id) === Number(studentId));
+  if (!target) return "-";
+  const targetRes = getStudentEvalResult(target.id);
+  if (!targetRes || targetRes.pct === null || targetRes.totalFm <= 0) return "-";
+
+  const peers = stuList
+    .filter(x => String(x.cls) === String(target.cls))
+    .map(x => {
+      const r = getStudentEvalResult(x.id);
+      return { id: x.id, pct: r.pct, totalMo: r.totalMo, totalFm: r.totalFm };
+    })
+    .filter(x => x.pct !== null && x.totalFm > 0)
+    .sort((a, b) => (b.pct - a.pct) || (b.totalMo - a.totalMo));
+
+  if (!peers.length) return "-";
+  let rank = 1;
+  for (let i = 0; i < peers.length; i++) {
+    if (i > 0 && (peers[i].pct < peers[i - 1].pct || peers[i].totalMo < peers[i - 1].totalMo)) {
+      rank = i + 1;
+    }
+    if (Number(peers[i].id) === Number(studentId)) {
+      return String(rank);
+    }
+  }
+  return "-";
+}
+
+// Next Class Label for Promotion on Passed Marksheet
+function getNextClassLabel(cls) {
+  const order = (typeof CLS !== "undefined" && Array.isArray(CLS))
+    ? CLS
+    : ["Nursery", "LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  const idx = order.indexOf(String(cls));
+  if (idx < 0) return "";
+  if (idx === order.length - 1) return "Class X Passed (Graduated)";
+  const next = order[idx + 1];
+  return typeof rom === "function" ? String(rom(next)) : String(next);
+}
 
 // Payroll calculation helper
 const calculateStaffSalary = (staffMember, monthStr) => {

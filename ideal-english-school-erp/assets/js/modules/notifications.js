@@ -74,6 +74,7 @@ function renderNotices() {
 
   $("#postNoticeForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "publish notice circular", "not")) return;
     const t = $("#ntTitle").value.trim();
     const b = $("#ntBody").value.trim();
     const target = $("#ntTarget").value;
@@ -95,6 +96,7 @@ function renderNotices() {
 }
 
 function deleteNoticeCircular(idx) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("delete", "remove notice circular", "not")) return;
   openConfirmModal({
     title: "Remove Circular",
     message: "Remove this circular?",

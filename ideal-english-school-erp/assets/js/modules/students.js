@@ -648,7 +648,7 @@ function openStudent360(id) {
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <div>
               <b>4-Evaluation Performance Summary</b>
-              <div style="font-size: 0.8rem; color: #8898aa;">7 Core Subjects &middot; · Maximum Marks 1200</div>
+              <div style="font-size: 0.8rem; color: #8898aa;">${evRes.rows.length} Subjects &middot; Maximum Marks ${evRes.totalFm > 0 ? evRes.totalFm : (evRes.schemeFm || 1075)}</div>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openStudentMarksheet(${s.id})">Print Official Marksheet</button>
           </div>
@@ -668,21 +668,21 @@ function openStudent360(id) {
               ${evRes.rows.map(r => `
                 <tr>
                   <td><b>${r.s}</b></td>
-                  <td>${r.vals[0] !== undefined ? r.vals[0] + " / " + r.F[0] : "-"}</td>
-                  <td>${r.vals[1] !== undefined ? r.vals[1] + " / " + r.F[1] : "-"}</td>
-                  <td>${r.vals[2] !== undefined ? r.vals[2] + " / " + r.F[2] : "-"}</td>
-                  <td>${r.vals[3] !== undefined ? r.vals[3] + " / " + r.F[3] : "-"}</td>
+                  <td>${r.vals[0] !== undefined && r.vals[0] !== '' ? r.vals[0] + " / " + r.F[0] : "-"}</td>
+                  <td>${r.vals[1] !== undefined && r.vals[1] !== '' ? r.vals[1] + " / " + r.F[1] : "-"}</td>
+                  <td>${r.vals[2] !== undefined && r.vals[2] !== '' ? r.vals[2] + " / " + r.F[2] : "-"}</td>
+                  <td>${r.vals[3] !== undefined && r.vals[3] !== '' ? r.vals[3] + " / " + r.F[3] : "-"}</td>
                   <td><b>${r.rowFm > 0 ? r.rowMo + " / " + r.rowFm : "-"}</b></td>
                 </tr>
               `).join("")}
             </tbody>
           </table>
 
-          <div style="display: flex; justify-content: space-between; background: #f6f9fc; padding: 12px; border-radius: 6px; margin-top: 14px; font-size: 0.85rem;">
-            <span>Evaluations Entered: <b>${evRes.totalCount} of 28</b></span>
+          <div style="display: flex; justify-content: space-between; background: var(--bg-subtle-panel, #f6f9fc); padding: 12px; border-radius: 6px; margin-top: 14px; font-size: 0.85rem; flex-wrap: wrap; gap: 10px;">
+            <span>Evaluations Entered: <b>${evRes.totalCount} of ${evRes.slotCount || 28}</b></span>
             <span>Marks Obtained: <b>${evRes.totalMo}</b> / <b>${evRes.totalFm}</b></span>
             <span>Percentage: <b>${evRes.pct !== null ? evRes.pct.toFixed(2) + "%" : "-"}</b></span>
-            <span>Result: <span class="badge ${evRes.isPassed ? 'badge-success' : 'badge-danger'}">${evRes.isPassed ? 'PASSED' : 'PENDING'}</span></span>
+            <span>Result: <span class="badge ${evRes.isPassed ? 'badge-success' : (evRes.resultLabel === 'FAIL' ? 'badge-danger' : 'badge-secondary')}">${esc(evRes.resultLabel || 'PENDING')}</span></span>
           </div>
         </div>
 
@@ -731,17 +731,23 @@ function openStudent360(id) {
         </div>
 
         <div id="tabCerts" class="tab-pane" style="display: none;">
-          <div style="display: flex; gap: 14px; flex-wrap: wrap;">
-            <div class="card" style="flex: 1; min-width: 200px; padding: 16px; border: 1px solid var(--border);">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+            <div class="card" style="padding: 16px; border: 1px solid var(--border-subtle);">
               <h4 style="margin-bottom: 8px;">Bonafide Certificate</h4>
-              <p style="font-size: 0.8rem; color: #8898aa; margin-bottom: 12px;">Issues official bonafide student status letter for administrative, passport, or scholarship use.</p>
-              <button class="btn btn-primary btn-sm" onclick="printBonafideCertificate(${s.id})">Generate Certificate</button>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Official bonafide student letter with optional purpose for scholarship, bank, or passport use.</p>
+              <button class="btn btn-primary btn-sm" onclick="openBonafideCertificateModal(${s.id})">Preview &amp; Print Bonafide</button>
             </div>
 
-            <div class="card" style="flex: 1; min-width: 200px; padding: 16px; border: 1px solid var(--border);">
+            <div class="card" style="padding: 16px; border: 1px solid var(--border-subtle);">
+              <h4 style="margin-bottom: 8px;">Character Certificate</h4>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Certifies period of study, good moral conduct, and discipline record with official seal.</p>
+              <button class="btn btn-info btn-sm" onclick="openCharacterCertificateModal(${s.id})">Preview &amp; Print Character</button>
+            </div>
+
+            <div class="card" style="padding: 16px; border: 1px solid var(--border-subtle);">
               <h4 style="margin-bottom: 8px;">Transfer Certificate (TC)</h4>
-              <p style="font-size: 0.8rem; color: #8898aa; margin-bottom: 12px;">Issues student withdrawal or migration certificate with conduct assessment and clearance remarks.</p>
-              <button class="btn btn-warning btn-sm" onclick="printTransferCertificate(${s.id})">Generate TC</button>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Official student withdrawal / migration certificate with dues &amp; promotion status.</p>
+              <button class="btn btn-warning btn-sm" onclick="openTransferCertificateModal(${s.id})">Preview &amp; Print TC</button>
             </div>
           </div>
         </div>
@@ -780,6 +786,7 @@ function openStudent360(id) {
 
 // Save Student Profile Changes
 function saveStudentProfileChanges(id) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update student profile", "stu")) return;
   const s = S.stu.find(x => x.id === id);
   if (!s) return;
   s.name = ($("#pName").value || s.name).trim().toUpperCase();

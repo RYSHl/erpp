@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ideal English School - Document Templates (Marksheet, Character, Bonafide)</title>
+<!--
+DEVELOPER NOTES
+1. Every dynamic value is a <span data-field="..."> holding SAMPLE text. Replace it from the database using the data-field name.
+2. Marksheet: 4 evaluations per subject - 1st Unit Test (50), Half Yearly (100), 2nd Unit Test (50), Annual Examination (100) = 300 per subject. <tr data-repeat="subjects"> is repeated once per subject (subject list, full marks and grading scale are set per class in the ERP). Absent = print AB. Column totals and grand total are calculated by the system, never typed.
+3. Optional blocks: elements with data-optional="..." must be removed entirely when the value is empty (no blank labels).
+4. Letterhead is static config: school name, affiliation line, address, UDISE code, School Code, verification email. Each header line must stay on ONE line (white-space:nowrap).
+5. Verification: by email, ies.dholai@zohomail.in, quoting the Document / Certificate No. Keep a register of all issued numbers so the school can confirm validity.
+6. Print: A4, no browser header/footer, exact colours, one document per page. Reprints carry the same number marked "Duplicate".
+-->
+<style>
+:root{--navy:#14284b;--gold:#a8812f;--ink:#1b2333;--muted:#566175;--tint:#eef2f8;--line:#c3cbda}
+*{box-sizing:border-box}
+body{margin:0;background:#cfd5df;font-family:Georgia,"Times New Roman",serif;color:var(--ink);line-height:1.5}
+.page{width:210mm;height:297mm;margin:10mm auto;background:#fff;padding:9mm;position:relative;overflow:hidden;page-break-after:always}
+.frame{height:100%;border:2pt solid var(--navy);padding:1.6mm;position:relative}
+.frame-in{height:100%;border:0.6pt solid var(--gold);padding:8mm 10mm 6mm;display:flex;flex-direction:column;position:relative}
+.frame-in::before,.frame-in::after{content:"";position:absolute;width:5mm;height:5mm;background:var(--gold);transform:rotate(45deg);left:-2.6mm;top:-2.6mm}
+.frame-in::after{left:auto;right:-2.6mm;top:auto;bottom:-2.6mm}
+.mono{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);font-size:150pt;font-weight:700;letter-spacing:8pt;color:var(--navy);opacity:.045;pointer-events:none;white-space:nowrap}
+.letterhead{display:grid;grid-template-columns:24mm 1fr 24mm;align-items:center;column-gap:3mm;padding-bottom:3.5mm;border-bottom:2pt solid var(--navy);position:relative}
+.letterhead::after{content:"";position:absolute;left:0;right:0;bottom:-4.2pt;border-bottom:0.6pt solid var(--gold)}
+.logo{width:22mm;height:22mm;border:0.7pt dashed var(--muted);border-radius:50%;font:7.5pt Arial,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center}
+.lh-text{text-align:center;white-space:nowrap}
+.lh-text h1{margin:0;font-size:25pt;line-height:1.15;letter-spacing:2.2pt;font-weight:700;color:var(--navy)}
+.lh-text .aff{margin:1.2mm 0 0;font-size:10pt;font-style:italic;color:var(--gold);font-weight:700}
+.lh-text .addr{margin:.8mm 0 0;font-size:10.5pt;letter-spacing:.6pt;color:var(--ink)}
+.lh-text .codes{margin:.8mm 0 0;font-size:9pt;color:var(--muted)}
+.title{display:flex;align-items:center;gap:4mm;margin:9mm 0 5mm}
+.title::before,.title::after{content:"";flex:1;border-top:0.8pt solid var(--gold)}
+.title h2{margin:0;font-size:16pt;letter-spacing:2.4pt;font-weight:700;color:var(--navy);white-space:nowrap}
+.session{text-align:center;font-size:11pt;color:var(--muted);margin:-2mm 0 5mm}
+.meta{display:flex;justify-content:space-between;font-size:11pt;margin-bottom:4mm}
+.body-text{font-size:13pt;line-height:2.15;text-align:justify;margin:3mm 0;position:relative}
+.v{font-weight:700;color:var(--navy);border-bottom:0.6pt dotted var(--navy);padding:0 1mm}
+.info{width:100%;border-collapse:collapse;font-size:11pt;margin-bottom:4.5mm;position:relative}
+.info td{padding:1.4mm 2.5mm;border:0.6pt solid var(--line)}
+.info td.k{background:var(--tint);color:var(--navy);width:21%}
+.marks{width:100%;border-collapse:collapse;font-size:11pt;margin-bottom:4mm;position:relative}
+.marks th,.marks td{border:0.6pt solid var(--line);padding:1.9mm 2mm;text-align:center}
+.marks th{background:var(--navy);color:#fff;font-weight:700;border-color:var(--navy)}
+.marks td.sub,.marks th.sub{text-align:left}
+.marks tbody tr:nth-child(even){background:#f7f9fc}
+.marks tr.fm th{background:var(--tint);color:var(--navy);font-weight:400;font-size:9.5pt;padding:.8mm 2mm;border-color:var(--line)}
+.marks td.tot{font-weight:700;color:var(--navy)}
+.marks small{font-size:8pt;font-weight:400;color:var(--muted)}
+.marks tr.total td{font-weight:700;background:var(--tint);color:var(--navy);border-top:1.2pt solid var(--navy)}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm;margin-bottom:4mm;position:relative}
+.summary div{border:0.6pt solid var(--line);border-top:2pt solid var(--gold);padding:1.8mm 3mm;font-size:12pt;font-weight:700;color:var(--navy)}
+.summary b{display:block;font-size:9pt;font-weight:400;color:var(--muted)}
+.line{font-size:11pt;margin-bottom:2mm;position:relative}
+.grade-key{font-size:8.5pt;color:var(--muted);margin-top:1mm}
+.spacer{flex:1}
+.sign-row{display:flex;justify-content:space-between;align-items:flex-end;font-size:11pt;text-align:center;margin-top:6mm;position:relative}
+.sig{width:55mm;border-top:0.7pt solid var(--ink);padding-top:1.5mm;font-weight:700;color:var(--navy)}
+.sig small{display:block;font-weight:400;color:var(--muted);font-size:9pt}
+.seal{width:27mm;height:27mm;border:0.7pt dashed var(--muted);border-radius:50%;font:7.5pt Arial,sans-serif;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:6mm;font-size:9pt;color:var(--muted);border-top:0.6pt solid var(--gold);margin-top:4mm;padding-top:2mm;position:relative}
+.foot .vf{text-align:right}
+.foot a{color:var(--navy);font-weight:700;text-decoration:none}
+@page{size:A4;margin:0}
+@media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.page{margin:0}}
+</style>
+</head>
+<body>
+
+<!-- ================= 1. MARKSHEET ================= -->
+<section class="page" id="marksheet"><div class="frame"><div class="frame-in">
+  <div class="mono">IES</div>
+  <header class="letterhead">
+    <div class="logo">School logo</div>
+    <div class="lh-text">
+      <h1>IDEAL ENGLISH SCHOOL</h1>
+      <p class="aff">Affiliated with Assam State School Education Board, Div-I</p>
+      <p class="addr">SADAGRAM, DHOLAI CO DISTRICT, CACHAR - 788114</p>
+      <p class="codes">UDISE Code: 18210306507 &nbsp;|&nbsp; School Code: 05H0972</p>
+    </div>
+    <div></div>
+  </header>
+  <div class="title"><h2>ANNUAL PROGRESS REPORT</h2></div>
+  <div class="session">Academic Session <b data-field="academic_session">2026-27</b></div>
+  <table class="info">
+    <tr><td class="k">Student's Name</td><td colspan="3"><b data-field="student_name">SAMPLE STUDENT NAME</b></td></tr>
+    <tr><td class="k">Father's Name</td><td data-field="father_name">Sample Father</td><td class="k">Mother's Name</td><td data-field="mother_name">Sample Mother</td></tr>
+    <tr><td class="k">Class / Section</td><td data-field="class_section">VI / A</td><td class="k">Roll No.</td><td data-field="roll_no">12</td></tr>
+    <tr><td class="k">Admission No.</td><td data-field="admission_no">IES/2021/0345</td><td class="k">Date of Birth</td><td data-field="dob">14-05-2014</td></tr>
+  </table>
+  <table class="marks">
+    <thead>
+      <tr><th class="sub" rowspan="2">Subject</th><th>1st UT</th><th>HY</th><th>2nd UT</th><th>Annual</th><th>Total</th><th rowspan="2">Grade</th></tr>
+      <tr class="fm"><th>50</th><th>100</th><th>50</th><th>100</th><th>300</th></tr>
+    </thead>
+    <tbody>
+      <tr data-repeat="subjects"><td class="sub" data-field="subject_name">English</td><td data-field="ut1_marks">41</td><td data-field="hy_marks">82</td><td data-field="ut2_marks">44</td><td data-field="annual_marks">85</td><td class="tot" data-field="subject_total">252</td><td data-field="subject_grade">A</td></tr>
+      <tr data-repeat="subjects"><td class="sub">Assamese</td><td>38</td><td>70</td><td>40</td><td>74</td><td class="tot">222</td><td>B+</td></tr>
+      <tr data-repeat="subjects"><td class="sub">Mathematics</td><td>46</td><td>90</td><td>47</td><td>92</td><td class="tot">275</td><td>A+</td></tr>
+      <tr data-repeat="subjects"><td class="sub">General Science</td><td>40</td><td>78</td><td>42</td><td>80</td><td class="tot">240</td><td>A</td></tr>
+      <tr data-repeat="subjects"><td class="sub">Social Science</td><td>37</td><td>72</td><td>39</td><td>75</td><td class="tot">223</td><td>B+</td></tr>
+      <tr class="total"><td class="sub">Grand Total</td><td><span data-field="ut1_total">202</span><small>/250</small></td><td><span data-field="hy_total">392</span><small>/500</small></td><td><span data-field="ut2_total">212</span><small>/250</small></td><td><span data-field="annual_total">406</span><small>/500</small></td><td><span data-field="grand_total">1212</span><small>/1500</small></td><td data-field="overall_grade">A</td></tr>
+    </tbody>
+  </table>
+  <div class="summary">
+    <div><b>Percentage</b><span data-field="percentage">80.80%</span></div>
+    <div><b>Result</b><span data-field="result">PASSED</span></div>
+    <div><b>Rank in Class</b><span data-field="rank">5</span></div>
+    <div><b>Attendance</b><span data-field="attendance">231 / 245</span></div>
+  </div>
+  <div class="line" data-optional="promoted_to">Promoted to Class: <b data-field="promoted_to">VII</b></div>
+  <div class="line">Remarks: <span data-field="remarks">Good performance. Keep up the effort.</span></div>
+  <div class="grade-key">AB = Absent. Grading scale: <span data-field="grade_scale_text">A+ (90-100), A (80-89), B+ (70-79), B (60-69), C (50-59), D (35-49), E (below 35)</span></div>
+  <div class="spacer"></div>
+  <div class="sign-row">
+    <div class="sig">Class Teacher</div>
+    <div class="seal">School seal</div>
+    <div class="sig">Principal<small>Ideal English School</small></div>
+  </div>
+  <div class="foot">
+    <div>Document No.: <b data-field="document_no">IES/MS/2026-27/0001</b><br>Date of Issue: <span data-field="issue_date">15-12-2026</span></div>
+    <div class="vf">For verification, mail us at<br><a>ies.dholai@zohomail.in</a> quoting the Document No.</div>
+  </div>
+</div></div></section>
+
+<!-- ================= 2. CHARACTER CERTIFICATE ================= -->
+<section class="page" id="character-certificate"><div class="frame"><div class="frame-in">
+  <div class="mono">IES</div>
+  <header class="letterhead">
+    <div class="logo">School logo</div>
+    <div class="lh-text">
+      <h1>IDEAL ENGLISH SCHOOL</h1>
+      <p class="aff">Affiliated with Assam State School Education Board, Div-I</p>
+      <p class="addr">SADAGRAM, DHOLAI CO DISTRICT, CACHAR - 788114</p>
+      <p class="codes">UDISE Code: 18210306507 &nbsp;|&nbsp; School Code: 05H0972</p>
+    </div>
+    <div></div>
+  </header>
+  <div class="title"><h2>CHARACTER CERTIFICATE</h2></div>
+  <div class="meta">
+    <div>Certificate No.: <b data-field="certificate_no">IES/CC/2026-27/0001</b></div>
+    <div>Date: <b data-field="issue_date">15-12-2026</b></div>
+  </div>
+  <p class="body-text">This is to certify that <span class="v" data-field="student_name">SAMPLE STUDENT NAME</span>,
+  <span data-field="relation_word">son</span> of <span class="v" data-field="father_name">Sample Father</span>
+  and <span class="v" data-field="mother_name">Sample Mother</span>, bearing Admission No.
+  <span class="v" data-field="admission_no">IES/2021/0345</span>, was a bonafide student of this school and
+  studied from Class <span class="v" data-field="from_class">I</span> to Class <span class="v" data-field="to_class">VI</span>
+  during the period <span class="v" data-field="from_year">2021</span> to <span class="v" data-field="to_year">2026</span>.
+  His/Her date of birth as recorded in the school register is <span class="v" data-field="dob">14-05-2014</span>.</p>
+  <p class="body-text">During the period of study in this school, his/her conduct and character, as per the school records, have been
+  <span class="v" data-field="conduct_grade">good</span>. He/She bears a good moral character and has not been found engaged in any activity
+  against the discipline of the school.</p>
+  <p class="body-text">We wish him/her every success in future endeavours.</p>
+  <div class="spacer"></div>
+  <div class="sign-row">
+    <div class="seal">School seal</div>
+    <div class="sig">Principal<small>Ideal English School</small></div>
+  </div>
+  <div class="foot">
+    <div>Issued on request of the student / guardian.</div>
+    <div class="vf">For verification, mail us at<br><a>ies.dholai@zohomail.in</a> quoting the Certificate No.</div>
+  </div>
+</div></div></section>
+
+<!-- ================= 3. BONAFIDE CERTIFICATE ================= -->
+<section class="page" id="bonafide-certificate"><div class="frame"><div class="frame-in">
+  <div class="mono">IES</div>
+  <header class="letterhead">
+    <div class="logo">School logo</div>
+    <div class="lh-text">
+      <h1>IDEAL ENGLISH SCHOOL</h1>
+      <p class="aff">Affiliated with Assam State School Education Board, Div-I</p>
+      <p class="addr">SADAGRAM, DHOLAI CO DISTRICT, CACHAR - 788114</p>
+      <p class="codes">UDISE Code: 18210306507 &nbsp;|&nbsp; School Code: 05H0972</p>
+    </div>
+    <div></div>
+  </header>
+  <div class="title"><h2>BONAFIDE CERTIFICATE</h2></div>
+  <div class="meta">
+    <div>Certificate No.: <b data-field="certificate_no">IES/BC/2026-27/0001</b></div>
+    <div>Date: <b data-field="issue_date">15-12-2026</b></div>
+  </div>
+  <p class="body-text">This is to certify that <span class="v" data-field="student_name">SAMPLE STUDENT NAME</span>,
+  <span data-field="relation_word">son</span> of <span class="v" data-field="father_name">Sample Father</span>
+  and <span class="v" data-field="mother_name">Sample Mother</span>, residing at
+  <span class="v" data-field="address">Village, Post Office, District, Assam</span>, is a bonafide student of this school and is
+  presently studying in Class <span class="v" data-field="current_class">VI</span> (Section <span data-field="section">A</span>)
+  for the academic session <span class="v" data-field="academic_session">2026-27</span>.
+  His/Her Admission No. is <span class="v" data-field="admission_no">IES/2021/0345</span> and date of birth as per school records is
+  <span class="v" data-field="dob">14-05-2014</span>.</p>
+  <p class="body-text" data-optional="purpose">This certificate is issued on request for the purpose of <span class="v" data-field="purpose">scholarship application</span>.</p>
+  <div class="spacer"></div>
+  <div class="sign-row">
+    <div class="seal">School seal</div>
+    <div class="sig">Principal<small>Ideal English School</small></div>
+  </div>
+  <div class="foot">
+    <div>Issued on request of the student / guardian.</div>
+    <div class="vf">For verification, mail us at<br><a>ies.dholai@zohomail.in</a> quoting the Certificate No.</div>
+  </div>
+</div></div></section>
+
+</body>
+</html>

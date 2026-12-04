@@ -111,7 +111,12 @@ function renderRoleSidebar(role) {
           ? (S.clsData.find(c => Number(c.teacherId) === Number(stfRec.id))?.cls || null)
           : null);
     const clsText = assignedCls ? (typeof rom === "function" ? rom(assignedCls) : assignedCls) : "";
-    const clsBadge = assignedCls ? `Class ${clsText}` : "Classes";
+    const extraClsCount = typeof getTeacherAssignedClassesForMarks === "function" && stfRec
+      ? getTeacherAssignedClassesForMarks(stfRec).length
+      : 0;
+    const clsBadge = assignedCls
+      ? `Class ${clsText}`
+      : (extraClsCount > 0 ? `${extraClsCount} Class${extraClsCount === 1 ? "" : "es"}` : "Assigned");
     const curMonth = typeof today === "function" ? today().slice(0, 7) : "";
     const myProxyCount = (window.S && Array.isArray(S.proxies) && stfRec)
       ? S.proxies.filter(p => Number(p.coveringStaffId) === Number(stfRec.id) && (!curMonth || String(p.date || "").startsWith(curMonth))).length
@@ -195,45 +200,79 @@ function renderRoleSidebar(role) {
   }
 
   let html = "";
-  // Dynamic Super Admin additional feature integration
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const activeUid = (sessUser && sessUser.userId) || window.activeUserId || null;
+
+  // Dynamic Super Admin additional feature integration & allowedViews enforcement
   if (window.S && S.superadmin) {
     const sa = S.superadmin;
-    const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : null;
-    const activeUid = (sessUser && sessUser.userId) || window.activeUserId || (role === 'Teacher' ? 2 : (role === 'Accounts' ? 3 : 1));
     let extraItems = [];
+    const uov = typeof sa_resolveUserOverride === "function"
+      ? sa_resolveUserOverride(sa, activeUid, role)
+      : (activeUid && sa.userOverrides ? sa.userOverrides[activeUid] : null);
+    const uovValid = uov && !uov.isLocked && (!uov.temporaryUntil || new Date(uov.temporaryUntil).getTime() >= Date.now());
+    const blockedViews = (role !== "SuperAdmin" && role !== "Admin" && uovValid && Array.isArray(uov.restrictedViews))
+      ? uov.restrictedViews
+      : [];
 
-    // Assigned individual additional features & views
-    if (sa.userOverrides && sa.userOverrides[activeUid]) {
-      const uov = sa.userOverrides[activeUid];
-      if (uov.additionalViews && uov.additionalViews.length > 0 && !uov.isLocked) {
-        uov.additionalViews.forEach(v => {
-          const modDef = sa.modules ? sa.modules.find(m => m.id === v || m.view === v) : null;
-          if (modDef && (typeof sa_isModuleActive !== 'function' || sa_isModuleActive(v))) {
-            const alreadyIn = sections.some(sec => sec.items && sec.items.some(it => it.id === v));
-            if (!alreadyIn && !extraItems.some(it => it.id === v)) {
-              extraItems.push({
-                id: v,
-                label: modDef.name,
-                icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
-                badge: "Assigned"
-              });
-            }
-          }
-        });
-      }
+    // Intersect role navigation with Super Admin Matrix/Role allowedViews & active modules
+    if (role !== "SuperAdmin") {
+      const dynamicAllowed = typeof sa_getUserAllowedViews === "function"
+        ? sa_getUserAllowedViews(activeUid, role)
+        : allowedViews;
+      sections = sections.map(sec => ({
+        ...sec,
+        items: sec.items.filter(it => {
+          if (blockedViews.includes(it.id)) return false;
+          const isExplicitOverride = uovValid && Array.isArray(uov.additionalViews) && uov.additionalViews.includes(it.id);
+          if (!isExplicitOverride && !dynamicAllowed.includes(it.id)) return false;
+          if (typeof sa_isModuleActive === "function" && !sa_isModuleActive(it.id)) return false;
+          return true;
+        })
+      })).filter(sec => sec.items.length > 0);
     }
 
-    // Dynamic custom features assigned to role or user
+    // Assigned individual additional features & views not already present in role sections
+    if (uovValid && Array.isArray(uov.additionalViews) && uov.additionalViews.length > 0) {
+      uov.additionalViews.forEach(v => {
+        if (blockedViews.includes(v)) return;
+        const modDef = sa.modules ? sa.modules.find(m => m.id === v || m.view === v) : null;
+        if (modDef && (typeof sa_isModuleActive !== "function" || sa_isModuleActive(v))) {
+          const alreadyIn = sections.some(sec => sec.items && sec.items.some(it => it.id === v));
+          if (!alreadyIn && !extraItems.some(it => it.id === v)) {
+            extraItems.push({
+              id: v,
+              label: modDef.name,
+              icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`,
+              badge: "Assigned"
+            });
+          }
+        }
+      });
+    }
+
+    // Dynamic custom features assigned to role or user (checking expiry and restrictedViews)
     if (sa.customFeatures && Array.isArray(sa.customFeatures)) {
+      const nowMs = Date.now();
+      const rel = typeof sa_getRelatedUserIdsAndKeys === "function" ? sa_getRelatedUserIdsAndKeys(activeUid) : null;
+      const acc = rel ? rel.acc : (typeof sa_resolveAccount === "function" ? sa_resolveAccount(activeUid) : null);
       sa.customFeatures.forEach(cf => {
         if (cf.status === "active" && cf.visibility !== "dash") {
-          const matchesRole = cf.assignedRoles && cf.assignedRoles.includes(role);
-          const matchesUser = cf.assignedUsers && cf.assignedUsers.includes(activeUid);
+          if (cf.expiresAt && new Date(cf.expiresAt + "T23:59:59").getTime() < nowMs) return;
+          if (cf.targetView && blockedViews.includes(cf.targetView)) return;
+          if (typeof sa_isModuleActive === "function" && cf.targetView && !sa_isModuleActive(cf.targetView)) return;
+          const matchesRole = Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes(role);
+          const matchesUser = Array.isArray(cf.assignedUsers) && (
+            (rel && cf.assignedUsers.some(uid => rel.relatedIds.has(Number(uid)))) ||
+            (activeUid && cf.assignedUsers.includes(Number(activeUid))) ||
+            (acc && acc.staffId && cf.assignedUsers.includes(2000 + Number(acc.staffId))) ||
+            (acc && acc.studentId && cf.assignedUsers.includes(1000 + Number(acc.studentId)))
+          );
           if (matchesRole || matchesUser) {
             extraItems.push({
               id: cf.targetView,
               label: cf.name,
-              icon: `<span style="font-size: 16px; margin-right: 4px;">${cf.icon || '📦'}</span>`,
+              icon: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M9 12l2 2 4-4"></path></svg>`,
               badge: "Custom"
             });
           }
@@ -243,14 +282,6 @@ function renderRoleSidebar(role) {
 
     if (extraItems.length > 0) {
       sections = [...sections, { section: "Assigned Features", items: extraItems }];
-    }
-
-    // Filter out globally disabled modules for non-SuperAdmins
-    if (role !== "SuperAdmin" && typeof sa_isModuleActive === "function") {
-      sections = sections.map(sec => ({
-        ...sec,
-        items: sec.items.filter(it => sa_isModuleActive(it.id))
-      })).filter(sec => sec.items.length > 0);
     }
   }
 
@@ -360,6 +391,16 @@ function renderMobileBottomNav(role, activeView) {
     dock.innerHTML = "";
     return;
   }
+
+  // Filter mobile bottom dock items against Super Admin module status & allowedViews
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const activeUid = (sessUser && sessUser.userId) || window.activeUserId || null;
+  const allowedList = typeof sa_getUserAllowedViews === "function" ? sa_getUserAllowedViews(activeUid, role) : null;
+  items = items.filter(it => {
+    if (typeof sa_isModuleActive === "function" && !sa_isModuleActive(it.id)) return false;
+    if (Array.isArray(allowedList) && !allowedList.includes(it.id)) return false;
+    return true;
+  });
 
   let html = items.map(it => `
     <button type="button" class="mobile-bottom-btn ${activeView === it.id ? 'active' : ''}" data-mobile-view="${it.id}" onclick="navigateTo('${it.id}')">

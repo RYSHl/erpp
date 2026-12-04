@@ -480,6 +480,7 @@ function togglePfDeduction(checked) {
 }
 
 function submitPayrollForReview(monthStr) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "submit payroll for review", "pay")) return;
   S.pr = S.pr || {};
   const recs = S.stf.map(f => computeDetailedStaffSalary(f, monthStr));
   const grossSum = recs.reduce((acc, r) => acc + r.gross, 0);
@@ -562,6 +563,7 @@ function openApprovalDecisionModal(monthStr) {
 }
 
 function executePayrollApproval(monthStr, isApprove) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "approve or reject payroll", "pay")) return;
   const remarks = $("#approvalRemarks").value.trim();
   S.pr = S.pr || {};
   let currentPr = S.pr[monthStr];
@@ -1652,6 +1654,7 @@ function recordBankSubmissionModal(monthStr, templateId) {
 
   $("#recordBankSubForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "record bank payroll submission", "pay")) return;
     const utr = $("#bankUtr").value.trim();
     const st = $("#bankRecStatus").value;
 
@@ -1781,6 +1784,7 @@ function openAddBankTemplateModal() {
 
   $("#newBankTemplateForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "add bank template", "pay")) return;
     const name = $("#tmplName").value.trim();
     const bank = $("#tmplBank").value.trim();
     const debit = $("#tmplDebit").value.trim();
@@ -1846,6 +1850,7 @@ function openEditBankTemplateModal(tmplId) {
 
   $("#editBankTemplateForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update bank template", "pay")) return;
     tmpl.name = $("#editTmplName").value.trim();
     tmpl.debitAccount = $("#editTmplDebit").value.trim();
     tmpl.narration = $("#editTmplNarration").value.trim();
@@ -2044,6 +2049,7 @@ function openSalaryStructureModal(staffId) {
 
   $("#salaryStructureForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update staff salary structure", "pay")) return;
     f.empCategory = $("#structEmpCat").value;
     f.bank = $("#structBank").value.trim();
     f.accountNo = $("#structAc").value.trim();

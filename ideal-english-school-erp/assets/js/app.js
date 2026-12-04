@@ -155,7 +155,7 @@ async function performLogin(selectedRole, username, password) {
   const accounts = sa_getSystemAccounts();
   let matchedUser = accounts.find(a => String(a.username || "").toLowerCase() === cleanUser.toLowerCase());
 
-  // 1. Account active / override lock checks if locally indexed
+  // 1. Account active / override lock & role status checks
   if (matchedUser) {
     if (matchedUser.status === "locked" || matchedUser.status === "disabled" || matchedUser.status === "suspended") {
       resetBtn();
@@ -166,12 +166,34 @@ async function performLogin(selectedRole, username, password) {
       }
       return;
     }
-    if (window.S && S.superadmin && S.superadmin.userOverrides && S.superadmin.userOverrides[matchedUser.id]?.isLocked) {
+    const ov = (window.S && S.superadmin && typeof sa_resolveUserOverride === "function")
+      ? sa_resolveUserOverride(S.superadmin, matchedUser.id, matchedUser.role)
+      : (window.S && S.superadmin && S.superadmin.userOverrides && S.superadmin.userOverrides[matchedUser.id]);
+    if (ov && ov.isLocked) {
       resetBtn();
       if (alertBox) {
         alertBox.style.display = "block";
         alertBox.className = "login-alert-box error";
-        alertBox.innerText = "Security lock is active on this account. Please contact the Administrator.";
+        alertBox.innerText = ov.lockReason ? `Account locked: ${ov.lockReason}` : "Security lock is active on this account. Please contact the Administrator.";
+      }
+      return;
+    }
+    const roleCfg = (window.S && S.superadmin && S.superadmin.roles && S.superadmin.roles[matchedUser.role]) || null;
+    if (roleCfg && (roleCfg.status === "disabled" || roleCfg.status === "inactive")) {
+      resetBtn();
+      if (alertBox) {
+        alertBox.style.display = "block";
+        alertBox.className = "login-alert-box error";
+        alertBox.innerText = `Role "${roleCfg.name || matchedUser.role}" is currently disabled by the Super Administrator.`;
+      }
+      return;
+    }
+    if (window.S && S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.maintenanceMode && !["SuperAdmin", "Admin"].includes(matchedUser.role)) {
+      resetBtn();
+      if (alertBox) {
+        alertBox.style.display = "block";
+        alertBox.className = "login-alert-box error";
+        alertBox.innerText = S.superadmin.globalSettings.maintenanceMessage || "System is under scheduled maintenance. Only Super Admin / Admin may sign in.";
       }
       return;
     }
@@ -274,6 +296,31 @@ async function performLogin(selectedRole, username, password) {
     try { await syncFromServerState(true); } catch (e) {}
   }
 
+  // Enforce server-synced locks / maintenance mode after fresh state pull
+  if (window.S && S.superadmin) {
+    if (typeof sa_reconcileSuperAdminCatalog === "function") sa_reconcileSuperAdminCatalog();
+    if (typeof sa_syncRolePermissions === "function") sa_syncRolePermissions();
+    const postOv = typeof sa_resolveUserOverride === "function" ? sa_resolveUserOverride(S.superadmin, verifiedUserId, verifiedRole) : null;
+    const postAcc = typeof sa_resolveAccount === "function" ? sa_resolveAccount(verifiedUserId) : null;
+    const postRoleCfg = S.superadmin.roles && S.superadmin.roles[verifiedRole];
+    const blockedByLock = (postOv && postOv.isLocked) || (postAcc && ["locked", "disabled", "suspended"].includes(postAcc.status));
+    const blockedByRole = verifiedRole !== "SuperAdmin" && postRoleCfg && (postRoleCfg.status === "disabled" || postRoleCfg.status === "inactive");
+    const blockedByMaint = S.superadmin.globalSettings && S.superadmin.globalSettings.maintenanceMode && !["SuperAdmin", "Admin"].includes(verifiedRole);
+    if (blockedByLock || blockedByRole || blockedByMaint) {
+      sessionStorage.removeItem("ies_active_session");
+      window.HOSTINGER_SESSION_USER = null;
+      window.activeUserId = null;
+      if (alertBox) {
+        alertBox.style.display = "block";
+        alertBox.className = "login-alert-box error";
+        alertBox.innerText = blockedByMaint
+          ? (S.superadmin.globalSettings.maintenanceMessage || "System is under maintenance.")
+          : (blockedByRole ? `Role "${verifiedRole}" is currently disabled.` : "Your account is currently locked by the Super Administrator.");
+      }
+      return;
+    }
+  }
+
   const roleData = (window.S && S.superadmin && S.superadmin.roles && S.superadmin.roles[verifiedRole]) ||
                    ROLE_PERMISSIONS[verifiedRole] ||
                    ROLE_PERMISSIONS.Admin;
@@ -288,8 +335,14 @@ async function performLogin(selectedRole, username, password) {
   // Apply Role Permissions (Read-only topbar badge, restricted sidebar)
   applyRolePermissions(verifiedRole);
 
-  // Navigate to authorized landing view
-  const targetLandingView = roleData.defaultView || "dash";
+  // Navigate to authorized landing view (or first active allowed view if defaultView was disabled)
+  let targetLandingView = roleData.defaultView || "dash";
+  if (verifiedRole !== "SuperAdmin" && typeof sa_getUserAllowedViews === "function") {
+    const allowedList = sa_getUserAllowedViews(verifiedUserId, verifiedRole);
+    if (allowedList.length > 0 && !allowedList.includes(targetLandingView)) {
+      targetLandingView = allowedList[0];
+    }
+  }
   navigateTo(targetLandingView);
   window.scrollTo(0, 0);
 
@@ -664,19 +717,32 @@ function initApp() {
       ? ((window.S && S.superadmin && S.superadmin.roles && S.superadmin.roles[activeSession.role]) || ROLE_PERMISSIONS[activeSession.role])
       : null;
 
-    if (activeSession && activeRoleObj) {
+    const initOv = (activeSession && window.S && S.superadmin && typeof sa_resolveUserOverride === "function")
+      ? sa_resolveUserOverride(S.superadmin, activeSession.userId, activeSession.role)
+      : null;
+    const initRoleDisabled = activeSession && activeSession.role !== "SuperAdmin" && activeRoleObj && (activeRoleObj.status === "disabled" || activeRoleObj.status === "inactive");
+    const initLocked = Boolean(initOv && initOv.isLocked);
+
+    if (activeSession && activeRoleObj && !initLocked && !initRoleDisabled) {
       // User is authenticated: Show application interface
       window.activeUserId = activeSession.userId || null;
       if (document.body) document.body.classList.add("ies-authenticated");
       if (loginScreen) loginScreen.style.display = "none";
       if (appContainer) appContainer.style.display = "flex";
       applyRolePermissions(activeSession.role);
-      const startView = activeRoleObj.defaultView || "dash";
+      let startView = activeRoleObj.defaultView || "dash";
+      if (activeSession.role !== "SuperAdmin" && typeof sa_getUserAllowedViews === "function") {
+        const allowedList = sa_getUserAllowedViews(activeSession.userId, activeSession.role);
+        if (allowedList.length > 0 && !allowedList.includes(startView)) {
+          startView = allowedList[0];
+        }
+      }
       navigateTo(startView);
       window.scrollTo(0, 0);
       if (typeof syncFromServerState === "function") {
         syncFromServerState(true).then(changed => {
           if (changed) {
+            if (typeof sa_renderQuickRoleChips === "function") sa_renderQuickRoleChips();
             applyRolePermissions(activeSession.role);
             navigateTo(currentView || startView);
           }
@@ -722,4 +788,34 @@ if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", initApp);
 } else {
   initApp();
+}
+
+// Global F1-F5 Keyboard Shortcuts (controlled by Super Admin -> Dashboard Layout per role)
+if (typeof document !== "undefined" && !window._iesShortcutKeydownBound) {
+  window._iesShortcutKeydownBound = true;
+  document.addEventListener("keydown", function (e) {
+    if (!document.body || !document.body.classList.contains("ies-authenticated")) return;
+    if (!window.S || !S.superadmin || !S.superadmin.dashboardConfigs) return;
+    const keyMap = {
+      F1: { flag: "f1", view: "adm" },
+      F2: { flag: "f2", view: "fee" },
+      F3: { flag: "f3", view: "att" },
+      F4: { flag: "f4", view: "exm" },
+      F5: { flag: "f5", view: "prc" }
+    };
+    const binding = keyMap[e.key];
+    if (!binding) return;
+    const role = window.currentRole || "Admin";
+    const cfg = S.superadmin.dashboardConfigs[role];
+    const shortcuts = (cfg && cfg.shortcuts) || null;
+    const isEnabled = shortcuts
+      ? (shortcuts[binding.flag] !== undefined ? shortcuts[binding.flag] : shortcuts[e.key])
+      : undefined;
+    // Only intercept if Super Admin explicitly enabled shortcut for this role (or SuperAdmin default)
+    if (role !== "SuperAdmin" && !isEnabled) return;
+    if (role === "SuperAdmin" && isEnabled === false) return;
+    if (typeof sa_isModuleActive === "function" && !sa_isModuleActive(binding.view)) return;
+    e.preventDefault();
+    if (typeof navigateTo === "function") navigateTo(binding.view);
+  });
 }

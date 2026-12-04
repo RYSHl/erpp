@@ -16,19 +16,26 @@ function renderExpenses() {
   `;
   $("#statCards").innerHTML = "";
 
+  const isSensitiveRestricted = typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted();
+
   $("#pageContent").innerHTML = `
+    ${isSensitiveRestricted ? `
+      <div style="background: rgba(245, 54, 92, 0.1); border: 1px solid rgba(245, 54, 92, 0.35); border-left: 4px solid var(--danger); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; color: var(--text-main);">
+        &#128274; Summary financial totals are hidden by Super Admin (<b>Restrict Sensitive Financial Reports</b>).
+      </div>
+    ` : ""}
     <div class="grid-3-col">
       <div class="card" style="padding: 1.25rem;">
         <div style="font-size: 0.72rem; font-weight: 700; color: #8898aa; text-transform: uppercase;">Total Fee Inflow</div>
-        <div style="font-size: 1.4rem; font-weight: 700; color: var(--success); margin-top: 4px;">${rs(totalCollections)}</div>
+        <div style="font-size: 1.4rem; font-weight: 700; color: var(--success); margin-top: 4px;">${isSensitiveRestricted ? "Restricted" : rs(totalCollections)}</div>
       </div>
       <div class="card" style="padding: 1.25rem;">
         <div style="font-size: 0.72rem; font-weight: 700; color: #8898aa; text-transform: uppercase;">Total Expenditures</div>
-        <div style="font-size: 1.4rem; font-weight: 700; color: var(--danger); margin-top: 4px;">${rs(totalExpenses)}</div>
+        <div style="font-size: 1.4rem; font-weight: 700; color: var(--danger); margin-top: 4px;">${isSensitiveRestricted ? "Restricted" : rs(totalExpenses)}</div>
       </div>
       <div class="card" style="padding: 1.25rem;">
         <div style="font-size: 0.72rem; font-weight: 700; color: #8898aa; text-transform: uppercase;">Net Cash Balance</div>
-        <div style="font-size: 1.4rem; font-weight: 700; color: ${netBalance >= 0 ? 'var(--primary)' : 'var(--danger)'}; margin-top: 4px;">${rs(netBalance)}</div>
+        <div style="font-size: 1.4rem; font-weight: 700; color: ${netBalance >= 0 ? 'var(--primary)' : 'var(--danger)'}; margin-top: 4px;">${isSensitiveRestricted ? "Restricted" : rs(netBalance)}</div>
       </div>
     </div>
 
@@ -121,6 +128,7 @@ function renderExpenses() {
 
   $("#recordExpenseForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "record operating expenses", "exp")) return;
     const cat = $("#expCat").value;
     const desc = $("#expDesc").value.trim();
     const amt = parseInt($("#expAmt").value, 10);

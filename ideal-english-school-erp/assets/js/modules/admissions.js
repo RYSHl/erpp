@@ -20,6 +20,9 @@ function renderAdmissions() {
     return acc + (pays.reduce((pa, p) => pa + (p.amt || 0), 0) || 1500);
   }, 0);
 
+  const regClosed = Boolean(S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.registrationOpen === false);
+  const canOverrideReg = ["SuperAdmin", "Admin"].includes(currentRole);
+
   $("#headerBanner").innerHTML = `
     <div class="banner-top">
       <div>
@@ -27,10 +30,14 @@ function renderAdmissions() {
         <p class="banner-sub">Academic Session ${AY} &middot; New Student Intake, Blank Forms &amp; Official Enrollment Register</p>
       </div>
       <div class="banner-actions">
-        <button class="btn btn-primary btn-sm" onclick="openAddStudentModal()">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-          Admit New Student (+)
-        </button>
+        ${(!regClosed || canOverrideReg) ? `
+          <button class="btn btn-primary btn-sm" onclick="openAddStudentModal()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Admit New Student (+)
+          </button>
+        ` : `
+          <span class="badge badge-danger" style="padding:7px 12px; font-size:12px;">Registrations Closed by Super Admin</span>
+        `}
         <button class="btn btn-white btn-sm" onclick="printBlankAdmissionForm()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
           Blank Admission Form
@@ -42,6 +49,11 @@ function renderAdmissions() {
   $("#statCards").innerHTML = "";
 
   $("#pageContent").innerHTML = `
+    ${regClosed ? `
+      <div style="background: rgba(245, 54, 92, 0.12); border: 1px solid rgba(245, 54, 92, 0.35); border-left: 4px solid var(--danger); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; color: var(--text-main); font-size: 13px;">
+        <b>&#128274; Admissions Closed:</b> Super Admin has disabled new student registrations (<code>registrationOpen = false</code>).${canOverrideReg ? " Admin/SuperAdmin override allows direct enrollment if required." : ""}
+      </div>
+    ` : ""}
     <!-- Top Stat Row for New Admissions -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
       <div class="stat-card-coreui purple" style="min-height: 100px; padding: 14px 18px;">
@@ -143,6 +155,12 @@ function renderAdmissions() {
 
 
 function quickAdmitCandidate(name, cls, father, phone) {
+  const regClosed = Boolean(S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.registrationOpen === false);
+  if (regClosed && !["SuperAdmin", "Admin"].includes(currentRole)) {
+    showToast("New student admissions are currently closed by Super Admin.", "warning");
+    return;
+  }
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "admit new students", "adm")) return;
   openAddStudentModal();
   setTimeout(() => {
     const nameInp = $("#stuName");
@@ -301,6 +319,12 @@ const IES_DETAILED_FEE_SCHEDULE = {
 let currentAdmissionDraft = {};
 
 function openAddStudentModal() {
+  const regClosed = Boolean(S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.registrationOpen === false);
+  if (regClosed && !["SuperAdmin", "Admin"].includes(currentRole)) {
+    showToast("New student admissions are currently closed by Super Admin.", "warning");
+    return;
+  }
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "admit new students", "adm")) return;
   const nextAdm = "IES/2026/" + String(S.cfg.sno || (S.stu.length + 1)).padStart(4, "0");
   currentAdmissionDraft = {
     adm: nextAdm,
@@ -848,6 +872,12 @@ function toggleFeeSheetImageModal() {
 }
 
 function completeFinalEnrollment() {
+  const regClosed = Boolean(S.superadmin && S.superadmin.globalSettings && S.superadmin.globalSettings.registrationOpen === false);
+  if (regClosed && !["SuperAdmin", "Admin"].includes(currentRole)) {
+    showToast("New student admissions are currently closed by Super Admin.", "warning");
+    return;
+  }
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "complete student enrollment", "adm")) return;
   const d = currentAdmissionDraft;
 
   if (d.fundingType === "rte") {
@@ -957,6 +987,7 @@ function completeFinalEnrollment() {
   }
 }
 function deleteStudentRecord(id) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("delete", "remove student records", "stu")) return;
   const s = S.stu.find(x => x.id === id);
   if (!s) return;
   openConfirmModal({
@@ -1458,6 +1489,7 @@ function toggleOldFeeSheetModal() {
 }
 
 function executePromotionPipeline() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "execute student promotion", "adm")) return;
   const d = currentPromotionDraft;
   const isRTE = d.fundingType === "rte";
   const targetClass = d.toClass;

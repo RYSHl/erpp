@@ -392,6 +392,41 @@ function sa_getActiveTemplate(category) {
   return active || tpls.find(t => t.category === category) || null;
 }
 
+function hasPermission(capKey) {
+  const role = typeof currentRole !== "undefined" ? currentRole : (window.currentRole || "Teacher");
+  if (role === "SuperAdmin") return true;
+  if (window.S && S.superadmin) {
+    const sa = S.superadmin;
+    const roleDef = sa.roles && sa.roles[role];
+    if (roleDef && (roleDef.status === "disabled" || roleDef.status === "inactive")) return false;
+    if (sa.globalSettings && sa.globalSettings.emergencyLock && capKey !== "canExportReports") return false;
+    const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+    const uid = (sessUser && sessUser.userId) || window.activeUserId || null;
+    if (typeof sa_resolveUserOverride === "function") {
+      const ov = sa_resolveUserOverride(sa, uid, role);
+      if (ov && ov.isLocked) return false;
+    }
+    const capModMap = {
+      canDeleteStudent: ["stu", "delete"],
+      canCollectFee: ["fee", "create"],
+      canEditMarks: ["exm", "edit"],
+      canApproveLeave: ["stf_att", "approve"],
+      canManagePayroll: ["pay", "manage"],
+      canManageSettings: ["set", "manage"],
+      canIssueTC: ["prc", "create"],
+      canExportReports: ["rep", "export"]
+    };
+    if (capModMap[capKey] && typeof sa_hasPermission === "function") {
+      const [modId, lvl] = capModMap[capKey];
+      if (sa.permissionsMatrix && sa.permissionsMatrix[modId] && Array.isArray(sa.permissionsMatrix[modId][role])) {
+        return sa_hasPermission(modId, lvl);
+      }
+    }
+  }
+  const rp = (typeof ROLE_PERMISSIONS !== "undefined" && ROLE_PERMISSIONS[role]) || null;
+  return Boolean(rp && rp[capKey]);
+}
+
 
 
 // ==========================================================================
@@ -400,6 +435,7 @@ function sa_getActiveTemplate(category) {
 
 function applyRolePermissions(role = currentRole) {
   currentRole = role;
+  if (typeof window !== "undefined") window.currentRole = role;
   const roleData = (window.S && S.superadmin && S.superadmin.roles && S.superadmin.roles[role]) ||
                    ROLE_PERMISSIONS[role] ||
                    ROLE_PERMISSIONS.Admin;
@@ -465,7 +501,12 @@ function applyRolePermissions(role = currentRole) {
   // 3. Super Admin Quick Access Button in Topbar
   const btnSA = document.getElementById("btnSuperAdminMaster");
   if (btnSA) {
-    if (role === "SuperAdmin" || (roleData.allowedViews && roleData.allowedViews.includes("superadmin"))) {
+    const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : null;
+    const activeUid = (sessUser && sessUser.userId) || window.activeUserId || null;
+    const allowedList = typeof sa_getUserAllowedViews === "function"
+      ? sa_getUserAllowedViews(activeUid, role)
+      : (roleData.allowedViews || []);
+    if (role === "SuperAdmin" || allowedList.includes("superadmin")) {
       btnSA.style.display = "inline-flex";
     } else {
       btnSA.style.display = "none";
@@ -548,83 +589,76 @@ function renderAccessDenied(viewName, perm) {
   `;
 }
 
-// Modal showing complete comparative role limitation matrix
+// Modal showing live Super Admin role matrix & active system status
 function openRoleInfoModal() {
-  const perm = ROLE_PERMISSIONS[currentRole] || ROLE_PERMISSIONS.Admin;
+  if (typeof sa_syncRolePermissions === "function") sa_syncRolePermissions();
+  const sa = (window.S && S.superadmin) ? S.superadmin : null;
+  const rolesObj = (sa && sa.roles) ? sa.roles : ROLE_PERMISSIONS;
+  const perm = ROLE_PERMISSIONS[currentRole] || rolesObj[currentRole] || ROLE_PERMISSIONS.Admin;
+  const mods = (sa && Array.isArray(sa.modules)) ? sa.modules : [];
+  const activeModCount = mods.filter(m => m.status === "active").length;
+  const gs = (sa && sa.globalSettings) || {};
+  const statusFlags = [];
+  if (gs.maintenanceMode) statusFlags.push("Maintenance Mode");
+  if (gs.emergencyLock) statusFlags.push("Emergency Write-Lock");
+  if (gs.restrictSensitiveReports) statusFlags.push("Financial Masking");
+  if (gs.registrationOpen === false) statusFlags.push("Admissions Closed");
+  const statusSummary = statusFlags.length > 0 ? statusFlags.join(" &middot; ") : "Normal Operations";
+
+  const roleRows = Object.keys(rolesObj).map(rk => {
+    const r = rolesObj[rk] || {};
+    const rp = ROLE_PERMISSIONS[rk] || r;
+    const isCur = rk === currentRole;
+    const isOff = r.status === "disabled" || r.status === "inactive";
+    const views = Array.isArray(r.allowedViews) ? r.allowedViews : (rp.allowedViews || []);
+    return `
+      <tr style="${isCur ? 'background: var(--bg-subtle-panel); font-weight: 600;' : ''}">
+        <td>
+          <span class="badge ${r.badgeClass || rp.badgeClass || 'badge-secondary'}">${esc(r.name || rk)}</span>
+          ${isCur ? '<small style="display:block;color:var(--primary);margin-top:2px;">Active Role</small>' : ''}
+        </td>
+        <td>${esc(r.dept || "School")}</td>
+        <td>${isOff ? '<span class="badge badge-danger">Disabled</span>' : `${views.length} views`}</td>
+        <td>${rp.canCollectFee ? '<span style="color:var(--success);">&#10003; Collect</span>' : '<span style="color:var(--text-muted);">Restricted</span>'}</td>
+        <td>${rp.canEditMarks ? '<span style="color:var(--success);">&#10003; Entry</span>' : '<span style="color:var(--text-muted);">View Only</span>'}</td>
+        <td>${rp.canManageSettings || rp.canDeleteStudent ? '<span style="color:var(--success);">&#10003; Admin</span>' : '<span style="color:var(--text-muted);">Standard</span>'}</td>
+      </tr>
+    `;
+  }).join("");
+
   const modal = document.createElement("div");
   modal.className = "modal-overlay";
   modal.id = "roleInfoModal";
   modal.innerHTML = `
-    <div class="modal-card" style="max-width: 820px; max-height: 90vh; overflow-y: auto;">
-      <div class="modal-header">
+    <div class="modal-card" style="max-width: 860px; max-height: 90vh; overflow-y: auto; background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-subtle);">
+      <div class="modal-header" style="border-bottom: 1px solid var(--border-subtle);">
         <div>
-          <div class="modal-title">IES School ERP &middot; System Status: 100% Fully Unlocked</div>
-          <small style="color: #48bb78; font-weight: 600;">&#128275; All 20 Modules &amp; Administrative Privileges are Active (No Limitations)</small>
+          <div class="modal-title" style="color: var(--text-main);">IES School ERP &middot; Live RBAC &amp; Security Matrix</div>
+          <small style="color: var(--text-muted); font-weight: 500;">${mods.length ? `${activeModCount}/${mods.length} Modules Active` : 'Dynamic RBAC Active'} &middot; ${statusSummary}</small>
         </div>
         <button class="btn-close" onclick="closeModal('roleInfoModal')">&times;</button>
       </div>
 
       <div class="modal-body" style="padding: 20px;">
-        <div style="background: #eaf4fb; border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 4px; margin-bottom: 20px; font-size: 13px; color: #142a6b;">
-          <strong>Active Operating Role:</strong> <span class="badge ${perm.badgeClass}">${esc(perm.name)}</span> &mdash; ${esc(perm.title)} (${esc(perm.user)})<br>
-          <span style="font-size: 12px; color: #525f7f;">${esc(perm.desc)}</span>
+        <div style="background: var(--bg-subtle-panel); border: 1px solid var(--border-subtle); border-left: 4px solid var(--primary); padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 13px; color: var(--text-main);">
+          <strong>Active Operating Role:</strong> <span class="badge ${perm.badgeClass || 'badge-primary'}">${esc(perm.name)}</span> &mdash; ${esc(perm.title || perm.dept || "")}<br>
+          <span style="font-size: 12px; color: var(--text-muted);">${esc(perm.desc || "")}</span>
         </div>
 
-        <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main);">Role Limitations Comparison Table</h4>
+        <h4 style="font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-main);">Configured Roles &amp; Permissions (${Object.keys(rolesObj).length})</h4>
         <div class="table-responsive">
-          <table class="table" style="font-size: 12px;">
+          <table class="table" style="font-size: 12px; color: var(--text-main);">
             <thead>
-              <tr style="background: var(--bg-table-th);">
+              <tr style="background: var(--bg-subtle-panel); color: var(--text-muted);">
                 <th>Role</th>
-                <th>Designated User</th>
-                <th>Permitted Views</th>
-                <th>Financials</th>
-                <th>Academics</th>
-                <th>Settings / Deletion</th>
+                <th>Department</th>
+                <th>Module Scope</th>
+                <th>Finance</th>
+                <th>Marks</th>
+                <th>Control</th>
               </tr>
             </thead>
-            <tbody>
-              <tr style="${currentRole === 'Admin' ? 'background: #f0f7ff; font-weight: 600;' : ''}">
-                <td><span class="badge badge-primary">Administrator</span></td>
-                <td>System Admin</td>
-                <td>All 20 Modules</td>
-                <td><span style="color: var(--success);">&check; Full Ledger & Cashier</span></td>
-                <td><span style="color: var(--success);">&check; Full 4-Ev Marks</span></td>
-                <td><span style="color: var(--success);">&check; Full DB & Audit</span></td>
-              </tr>
-              <tr style="${currentRole === 'Principal' ? 'background: #f0f7ff; font-weight: 600;' : ''}">
-                <td><span class="badge badge-info">Principal</span></td>
-                <td>Headmaster Singha</td>
-                <td>15 Oversight Modules</td>
-                <td><span style="color: #8898aa;">Reports View Only</span></td>
-                <td><span style="color: var(--success);">&check; Approve & Sign</span></td>
-                <td><span style="color: var(--danger);">&#10007; Restricted (Admin Only)</span></td>
-              </tr>
-              <tr style="${currentRole === 'Accounts' ? 'background: #f0f7ff; font-weight: 600;' : ''}">
-                <td><span class="badge badge-success">Accounts</span></td>
-                <td>Sunita Devi (Cashier)</td>
-                <td>Fee, Expenses, Receipts, Dues</td>
-                <td><span style="color: var(--success);">&check; Collect & Print Receipt</span></td>
-                <td><span style="color: var(--danger);">&#10007; No Marks Access</span></td>
-                <td><span style="color: var(--danger);">&#10007; Cannot Delete Students</span></td>
-              </tr>
-              <tr style="${currentRole === 'Teacher' ? 'background: #f0f7ff; font-weight: 600;' : ''}">
-                <td><span class="badge badge-warning">Class Teacher</span></td>
-                <td>Anima Dey / Ritu Das</td>
-                <td>Attendance, Marks, HW, Timetable</td>
-                <td><span style="color: var(--danger);">&#10007; No Fee Access</span></td>
-                <td><span style="color: var(--success);">&check; Enter Marks & HW</span></td>
-                <td><span style="color: var(--danger);">&#10007; No Payroll / Settings</span></td>
-              </tr>
-              <tr style="${currentRole === 'Parent' ? 'background: #f0f7ff; font-weight: 600;' : ''}">
-                <td><span class="badge badge-secondary">Parent</span></td>
-                <td>Pradip Paul (Guardian)</td>
-                <td>Parent Portal Only</td>
-                <td><span style="color: #8898aa;">Pay Child Due Online</span></td>
-                <td><span style="color: #8898aa;">View Published Marksheet</span></td>
-                <td><span style="color: var(--danger);">&#10007; Strictly Scoped to Child</span></td>
-              </tr>
-            </tbody>
+            <tbody>${roleRows}</tbody>
           </table>
         </div>
 

@@ -46,6 +46,7 @@ async function _iesSyncAttendanceToServer(key, dateStr, clsName, forceFullSeed =
 
 // Helper to mark all students present in active class (Teacher Workspace / Today)
 function markAllStudentsPresent() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "mark student attendance", "att")) return;
   const isTeacher = typeof currentRole === "string" && currentRole === "Teacher";
   const assignedCls = isTeacher && typeof getTeacherClassTeacherClass === "function" ? getTeacherClassTeacherClass() : null;
   if (isTeacher && !assignedCls) {
@@ -423,6 +424,7 @@ function setStudentAttendance(id, status) {
 }
 
 function toggleStudentAttendance(id) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update student attendance", "att")) return;
   if (!_guardAttendanceMutationForClass(activeClass, activeDate)) return;
   const k = activeDate + "|" + activeClass;
   S.att = S.att || {};
@@ -438,6 +440,7 @@ function toggleStudentAttendance(id) {
 }
 
 function markAllClassPresent() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "mark class attendance", "att")) return;
   if (!_guardAttendanceMutationForClass(activeClass, activeDate)) return;
   const k = activeDate + "|" + activeClass;
   S.att = S.att || {};
@@ -455,6 +458,7 @@ function markAllClassPresent() {
 }
 
 function saveAttendanceRecord() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "save class attendance", "att")) return;
   if (!_guardAttendanceMutationForClass(activeClass, activeDate)) return;
   const k = activeDate + "|" + activeClass;
   S.att = S.att || {};

@@ -446,6 +446,7 @@ function renderFeeCounter() {
   // Cashier form submit
   $("#cashierCollectForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "collect fee payment", "fee")) return;
     const studentId = parseInt($("#feeStudentSelect").value, 10);
     const amount = parseInt($("#feeAmountInput").value, 10);
     const mode = $("#feeModeSelect").value;
@@ -549,6 +550,7 @@ function quickSelectStudentForPayment(id) {
 }
 
 function bulkGenerateMonthlyFees() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "generate monthly fee dues", "fee")) return;
   openConfirmModal({
     title: "Generate Monthly Fee Dues",
     message: "Generate one month's fee dues for every active student in the school?",
@@ -571,6 +573,7 @@ function bulkGenerateMonthlyFees() {
 }
 
 function grantFeeConcession() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "grant fee concession", "fee")) return;
   const sid = parseInt($("#crStudentSelect").value, 10);
   const amt = parseInt($("#crAmountInput").value, 10);
   const reason = ($("#crReasonInput").value || "").trim();
@@ -592,6 +595,7 @@ function grantFeeConcession() {
 }
 
 function processFeeRefund() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "process fee refund", "fee")) return;
   const sid = parseInt($("#crStudentSelect").value, 10);
   const amt = parseInt($("#crAmountInput").value, 10);
   const reason = ($("#crReasonInput").value || "").trim();
@@ -929,6 +933,7 @@ function resetFeeDraftToDefaults() {
 }
 
 function saveFeeStructureFromEditor() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "save fee structure configuration", "fee")) return;
   if (!_feeEditorDraft) return;
   ensureFeeSchedules();
 

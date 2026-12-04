@@ -201,21 +201,49 @@ function iesProvisionUserAccount(PDO $pdo, array $data): bool
 {
     $username = trim((string)($data['username'] ?? ''));
     $plainPw  = (string)($data['password'] ?? '');
-    if ($username === '' || $plainPw === '') {
+    if ($username === '') {
+        return false;
+    }
+
+    $statusRaw = strtolower(trim((string)($data['status'] ?? 'active')));
+    $status = in_array($statusRaw, ['active', 'locked', 'disabled', 'suspended'], true) ? $statusRaw : 'active';
+
+    $check = $pdo->prepare('SELECT id FROM users WHERE LOWER(username) = :u LIMIT 1');
+    $check->execute([':u' => strtolower($username)]);
+    $existingRow = $check->fetch();
+
+    if ($existingRow) {
+        $upd = $pdo->prepare(
+            'UPDATE users
+             SET role = :r,
+                 full_name = :n,
+                 department = :d,
+                 phone = COALESCE(:p, phone),
+                 linked_student_id = COALESCE(:sid, linked_student_id),
+                 linked_staff_id = COALESCE(:fid, linked_staff_id),
+                 status = :st
+             WHERE id = :id'
+        );
+        return $upd->execute([
+            ':r'   => (string)($data['role'] ?? 'Student'),
+            ':n'   => (string)($data['name'] ?? $username),
+            ':d'   => (string)($data['dept'] ?? 'General'),
+            ':p'   => $data['phone'] ?? null,
+            ':sid' => isset($data['studentId']) && $data['studentId'] ? (int)$data['studentId'] : null,
+            ':fid' => isset($data['staffId']) && $data['staffId'] ? (int)$data['staffId'] : null,
+            ':st'  => $status,
+            ':id'  => (int)$existingRow['id'],
+        ]);
+    }
+
+    if ($plainPw === '') {
         return false;
     }
 
     $hash = password_hash($plainPw, PASSWORD_DEFAULT);
     $stmt = $pdo->prepare(
         'INSERT INTO users (username, password_hash, role, full_name, department, phone, linked_student_id, linked_staff_id, must_change_password, status)
-         VALUES (:u, :h, :r, :n, :d, :p, :sid, :fid, 1, "active")
-         ON DUPLICATE KEY UPDATE
-           role = VALUES(role),
-           full_name = VALUES(full_name),
-           department = VALUES(department),
-           phone = COALESCE(VALUES(phone), phone),
-           linked_student_id = COALESCE(VALUES(linked_student_id), linked_student_id),
-           linked_staff_id = COALESCE(VALUES(linked_staff_id), linked_staff_id)'
+         VALUES (:u, :h, :r, :n, :d, :p, :sid, :fid, 1, :st)'
     );
 
     return $stmt->execute([
@@ -227,6 +255,7 @@ function iesProvisionUserAccount(PDO $pdo, array $data): bool
         ':p'   => $data['phone'] ?? null,
         ':sid' => isset($data['studentId']) && $data['studentId'] ? (int)$data['studentId'] : null,
         ':fid' => isset($data['staffId']) && $data['staffId'] ? (int)$data['staffId'] : null,
+        ':st'  => $status,
     ]);
 }
 
@@ -253,6 +282,58 @@ function iesAuthenticateUser(string $role, string $username, string $password): 
     }
 
     $pdo = function_exists('getDbConnection') ? getDbConnection() : null;
+    $saPolicy = null;
+    if ($pdo instanceof PDO) {
+        try {
+            $sStmt = $pdo->prepare('SELECT setting_value FROM settings WHERE setting_key = :k LIMIT 1');
+            $sStmt->execute([':k' => 'erp_shared_state']);
+            $rawJson = $sStmt->fetchColumn();
+            if ($rawJson) {
+                $dec = json_decode((string)$rawJson, true);
+                if (is_array($dec['state']['superadmin'] ?? null)) {
+                    $saPolicy = $dec['state']['superadmin'];
+                }
+            }
+        } catch (Throwable $e) {
+            $saPolicy = null;
+        }
+    }
+
+    $checkSuperAdminAllowed = static function (array $candidateUser) use ($saPolicy): bool {
+        if (!is_array($saPolicy)) {
+            return true;
+        }
+        $userRole = (string)($candidateUser['role'] ?? '');
+        if ($userRole === 'SuperAdmin') {
+            return true;
+        }
+        if (!empty($saPolicy['globalSettings']['maintenanceMode']) && !in_array($userRole, ['SuperAdmin', 'Admin'], true)) {
+            return false;
+        }
+        $roleCfg = $saPolicy['roles'][$userRole] ?? null;
+        if (is_array($roleCfg) && in_array($roleCfg['status'] ?? 'active', ['disabled', 'inactive'], true)) {
+            return false;
+        }
+        $overrides = $saPolicy['userOverrides'] ?? [];
+        if (is_array($overrides)) {
+            $staffIdInt = isset($candidateUser['staffId']) ? (int)$candidateUser['staffId'] : 0;
+            $studentIdInt = isset($candidateUser['studentId']) ? (int)$candidateUser['studentId'] : 0;
+            $keys = array_filter([
+                isset($candidateUser['userId']) ? (string)$candidateUser['userId'] : '',
+                $staffIdInt > 0 ? (string)$staffIdInt : '',
+                $staffIdInt > 0 ? (string)(2000 + $staffIdInt) : '',
+                $studentIdInt > 0 ? (string)$studentIdInt : '',
+                $studentIdInt > 0 ? (string)(1000 + $studentIdInt) : '',
+            ]);
+            foreach ($keys as $k) {
+                if (!empty($overrides[$k]['isLocked'])) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+
     if ($pdo instanceof PDO) {
         try {
             iesEnsureSeededUsers($pdo);
@@ -264,24 +345,31 @@ function iesAuthenticateUser(string $role, string $username, string $password): 
             );
             $stmt->execute([':u' => $normalizedUser]);
             $row = $stmt->fetch();
-            if ($row && ($row['status'] ?? 'active') === 'active') {
+            if ($row) {
+                if (($row['status'] ?? 'active') !== 'active') {
+                    return null;
+                }
                 $hash = (string)($row['password_hash'] ?? '');
                 $valid = password_verify($password, $hash) || ($hash !== '' && hash_equals($hash, $password));
-                if ($valid && ($role === '' || $role === $row['role'])) {
-                    $sessionUser = [
-                        'userId'             => (int)$row['id'],
-                        'username'           => $row['username'],
-                        'name'               => $row['full_name'],
-                        'role'               => $row['role'],
-                        'dept'               => $row['department'],
-                        'studentId'          => !empty($row['linked_student_id']) ? (int)$row['linked_student_id'] : null,
-                        'staffId'            => !empty($row['linked_staff_id']) ? (int)$row['linked_staff_id'] : null,
-                        'mustChangePassword' => !empty($row['must_change_password']),
-                        'timestamp'          => gmdate('c'),
-                    ];
-                    iesSetSessionUser($sessionUser);
-                    return $sessionUser;
+                if (!$valid || ($role !== '' && $role !== $row['role'])) {
+                    return null;
                 }
+                $sessionUser = [
+                    'userId'             => (int)$row['id'],
+                    'username'           => $row['username'],
+                    'name'               => $row['full_name'],
+                    'role'               => $row['role'],
+                    'dept'               => $row['department'],
+                    'studentId'          => !empty($row['linked_student_id']) ? (int)$row['linked_student_id'] : null,
+                    'staffId'            => !empty($row['linked_staff_id']) ? (int)$row['linked_staff_id'] : null,
+                    'mustChangePassword' => !empty($row['must_change_password']),
+                    'timestamp'          => gmdate('c'),
+                ];
+                if (!$checkSuperAdminAllowed($sessionUser)) {
+                    return null;
+                }
+                iesSetSessionUser($sessionUser);
+                return $sessionUser;
             }
         } catch (Throwable $e) {
             // Fall through to default account list if table not yet seeded
@@ -307,6 +395,9 @@ function iesAuthenticateUser(string $role, string $username, string $password): 
                 'mustChangePassword' => (bool)($acc['studentId'] || $acc['staffId']),
                 'timestamp'          => gmdate('c'),
             ];
+            if (!$checkSuperAdminAllowed($sessionUser)) {
+                return null;
+            }
             iesSetSessionUser($sessionUser);
             return $sessionUser;
         }

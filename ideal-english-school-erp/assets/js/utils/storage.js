@@ -14,7 +14,7 @@ function _iesHasPrivilegedSyncRole() {
       ? getActiveSessionUser()
       : (window.HOSTINGER_SESSION_USER || null);
     if (!sess || !sess.role) return false;
-    return ["SuperAdmin", "Admin", "Principal", "Accounts", "DataOperator", "Teacher"].includes(sess.role);
+    return !["Student", "Parent"].includes(sess.role);
   } catch (e) {
     return false;
   }
@@ -153,6 +153,8 @@ function _iesApplySyncedStateObject(nextState, serverVersion = 0) {
   if (typeof ensureAcademicState === "function") ensureAcademicState();
   if (typeof ensureProxyState === "function") ensureProxyState();
   if (typeof ensureFinancePayrollState === "function") ensureFinancePayrollState();
+  if (typeof sa_reconcileSuperAdminCatalog === "function") sa_reconcileSuperAdminCatalog();
+  if (typeof sa_syncRolePermissions === "function") sa_syncRolePermissions();
   if (typeof syncDirectoryAccounts === "function") syncDirectoryAccounts();
   return true;
 }
@@ -275,6 +277,7 @@ async function syncFromServerState(force = false) {
           || JSON.stringify((S && S.att) || {}) !== JSON.stringify(res.state.att || {})
           || JSON.stringify((S && S.attMeta) || {}) !== JSON.stringify(res.state.attMeta || {})
           || JSON.stringify((S && S.sa) || {}) !== JSON.stringify(res.state.sa || {})
+          || JSON.stringify((S && S.superadmin) || {}) !== JSON.stringify(res.state.superadmin || {})
           || JSON.stringify((S && S.lv) || []) !== JSON.stringify(res.state.lv || [])
           || JSON.stringify((S && S.hw) || []) !== JSON.stringify(res.state.hw || [])
           || JSON.stringify((S && S.not) || []) !== JSON.stringify(res.state.not || [])
@@ -323,7 +326,7 @@ function _iesRefreshActivePortalFromSync() {
     }
     if (_iesIsEditingInputActive()) return;
     if (document.querySelector("#modalContainer .modal-content")) return;
-    if (typeof currentView === "string" && ["shome", "satt", "thome", "tprof", "cls", "sub", "tt", "hw", "not", "att", "tatt", "tproxy", "stf_att", "proxy", "exm", "stf", "acad", "pay", "fee", "stu", "por", "dash"].includes(currentView) && typeof navigateTo === "function") {
+    if (typeof currentView === "string" && ["shome", "satt", "thome", "tprof", "cls", "sub", "tt", "hw", "not", "att", "tatt", "tproxy", "stf_att", "proxy", "exm", "stf", "acad", "pay", "fee", "stu", "por", "dash", "superadmin", "adm", "exp", "prc", "rep", "aud", "set"].includes(currentView) && typeof navigateTo === "function") {
       navigateTo(currentView);
     }
   } catch (e) {}

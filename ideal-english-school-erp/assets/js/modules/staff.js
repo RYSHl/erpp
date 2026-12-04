@@ -61,7 +61,7 @@ function renderStaff() {
           <div class="card-subtitle">Comprehensive employee service records, designations, contact numbers &amp; compensation</div>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn btn-secondary btn-sm" onclick="window.print()">
+          <button class="btn btn-secondary btn-sm" onclick="core_printStaffRoster()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
             Print Roster
           </button>
@@ -111,6 +111,32 @@ function renderStaff() {
                   : (f.type === "Teaching" && mappedRole !== "Principal"
                       ? `<div style="margin-top:4px; font-size:10.5px; color:var(--text-muted);">No subjects assigned for marks</div>`
                       : "");
+                const canManageAccess = ["Admin", "SuperAdmin"].includes(typeof currentRole !== "undefined" ? currentRole : (window.currentRole || ""));
+                const staffAccountUid = 2000 + Number(f.id);
+                const saObj = window.S && S.superadmin ? S.superadmin : null;
+                const staffOv = (saObj && typeof sa_resolveUserOverride === "function")
+                  ? sa_resolveUserOverride(saObj, staffAccountUid, mappedRole)
+                  : null;
+                const relStaffIds = (saObj && typeof sa_getRelatedUserIdsAndKeys === "function")
+                  ? sa_getRelatedUserIdsAndKeys(staffAccountUid).relatedIds
+                  : new Set([staffAccountUid, Number(f.id)]);
+                const staffCustomBadges = (saObj && Array.isArray(saObj.customFeatures))
+                  ? saObj.customFeatures.filter(cf =>
+                      cf.status === "active" &&
+                      ((Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes(mappedRole)) ||
+                       (Array.isArray(cf.assignedUsers) && cf.assignedUsers.some(uid => relStaffIds.has(Number(uid)))))
+                    )
+                  : [];
+                const extraViewList = (staffOv && Array.isArray(staffOv.additionalViews)) ? staffOv.additionalViews : [];
+                const blockedViewList = (staffOv && Array.isArray(staffOv.restrictedViews)) ? staffOv.restrictedViews : [];
+                const accessBadgesHtml = (extraViewList.length > 0 || blockedViewList.length > 0 || staffCustomBadges.length > 0 || (staffOv && staffOv.isLocked))
+                  ? `<div style="margin-top:5px; display:flex; flex-wrap:wrap; gap:4px;">
+                      ${extraViewList.map(v => `<span class="badge badge-info" style="font-size:9.5px;">+${esc(v)}</span>`).join("")}
+                      ${staffCustomBadges.map(cf => `<span class="badge badge-primary" style="font-size:9.5px;">${esc(cf.name)}</span>`).join("")}
+                      ${blockedViewList.map(v => `<span class="badge badge-danger" style="font-size:9.5px;">Blocked: ${esc(v)}</span>`).join("")}
+                      ${staffOv && staffOv.isLocked ? `<span class="badge badge-danger" style="font-size:9.5px;">Locked</span>` : ""}
+                    </div>`
+                  : "";
                 return `
                 <tr>
                   <td>
@@ -130,12 +156,14 @@ function renderStaff() {
                     <span class="badge ${f.type === 'Teaching' ? 'badge-primary' : 'badge-secondary'}">${f.type}</span>
                     ${subRoleBadge ? `<div>${subRoleBadge}</div>` : ""}
                     ${assignSummaryHtml}
+                    ${accessBadgesHtml}
                   </td>
                   <td><b style="color: #b3202f;">${esc(f.desig)}</b></td>
                   <td>${esc(f.phone || '-')}</td>
                   <td><b>${rs(f.basic)}</b></td>
                   <td>${f.join}</td>
                   <td style="text-align: right; white-space: nowrap;">
+                    ${canManageAccess && typeof sa_openIndividualPermissionModal === "function" ? `<button class="btn btn-secondary btn-sm" onclick="sa_openIndividualPermissionModal(${staffAccountUid})" title="Manage Extra &amp; Restricted Access">Access</button>` : ""}
                     <button class="btn btn-secondary btn-sm" onclick="openEmployeeIdCardModal(${f.id})">ID Card</button>
                     <button class="btn btn-outline btn-sm" onclick="openEditStaffModal(${f.id})">Edit</button>
                   </td>
@@ -387,6 +415,7 @@ function openAddStaffModal() {
 
   $("#newStaffForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("create", "add new staff record", "stf")) return;
     const name = $("#stfName").value.trim().toUpperCase();
     const type = $("#stfType").value;
     const desig = $("#stfDesig").value.trim().toUpperCase();
@@ -577,6 +606,7 @@ function openEditStaffModal(id) {
 
   $("#editStaffForm").addEventListener("submit", e => {
     e.preventDefault();
+    if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update staff details", "stf")) return;
     f.name = $("#efName").value.trim().toUpperCase();
     f.type = $("#efType").value;
     f.desig = $("#efDesig").value.trim().toUpperCase();
@@ -812,4 +842,52 @@ function openStudentIDCardModal(id) {
       </div>
     </div>
   `);
+}
+
+function core_printStaffRoster() {
+  const list = (S && Array.isArray(S.stf)) ? S.stf : [];
+  const html = `
+    <div style="font-family: Arial, sans-serif; padding: 12mm; color: #1b2333; background: #fff;">
+      <div style="text-align: center; border-bottom: 2px solid #14284b; padding-bottom: 8px; margin-bottom: 14px;">
+        <h2 style="margin: 0; font-size: 20px; color: #14284b;">${esc(typeof SCHOOL_NAME !== "undefined" ? SCHOOL_NAME : "IDEAL ENGLISH SCHOOL")}</h2>
+        <div style="font-size: 11px; color: #566175; margin-top: 2px;">${esc(typeof SCHOOL_FULL_ADDR !== "undefined" ? SCHOOL_FULL_ADDR : "")}</div>
+        <div style="font-size: 13px; font-weight: 700; margin-top: 6px; color: #14284b;">OFFICIAL STAFF &amp; FACULTY ROSTER &middot; SESSION ${esc(typeof AY !== "undefined" ? AY : "2026-27")}</div>
+      </div>
+      <table style="width: 100%; border-collapse: collapse; font-size: 11px;">
+        <thead>
+          <tr style="background: #eef2f8; color: #14284b;">
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Emp ID</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Name</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Category</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Designation</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Phone</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: right;">Basic Salary</th>
+            <th style="padding: 6px; border: 1px solid #c3cbda; text-align: left;">Joined</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(f => `
+            <tr>
+              <td style="padding: 6px; border: 1px solid #c3cbda;">${esc(typeof getStaffEmpCode === "function" ? getStaffEmpCode(f) : ("IES-EMP-" + f.id))}</td>
+              <td style="padding: 6px; border: 1px solid #c3cbda;"><b>${esc(f.name || "-")}</b></td>
+              <td style="padding: 6px; border: 1px solid #c3cbda;">${esc(f.type || "Teaching")}</td>
+              <td style="padding: 6px; border: 1px solid #c3cbda;">${esc(f.desig || "-")}</td>
+              <td style="padding: 6px; border: 1px solid #c3cbda;">${esc(f.phone || "-")}</td>
+              <td style="padding: 6px; border: 1px solid #c3cbda; text-align: right;">${typeof rs === "function" ? rs(f.basic || 0) : (f.basic || 0)}</td>
+              <td style="padding: 6px; border: 1px solid #c3cbda;">${esc(f.join || "-")}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+      <div style="display: flex; justify-content: space-between; margin-top: 40px; font-size: 11px;">
+        <span style="border-top: 1px solid #444; padding-top: 4px; width: 170px; text-align: center;">Office Clerk</span>
+        <span style="border-top: 1px solid #444; padding-top: 4px; width: 170px; text-align: center;">Principal</span>
+      </div>
+    </div>
+  `;
+  if (typeof printElementHtml === "function") {
+    printElementHtml(html, `Staff_Roster_${typeof AY !== "undefined" ? AY : "2026-27"}`);
+  } else {
+    window.print();
+  }
 }

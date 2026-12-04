@@ -77,7 +77,7 @@ function sa_initSuperAdmin() {
         isCustom: false,
         status: "active",
         desc: "Academic & institutional oversight: monitors class attendance, student directory, 4-evaluation progress, marks verification, staff leave approvals.",
-        allowedViews: ["dash", "acad", "stu", "adm", "att", "cls", "exm", "prc", "stf", "stf_att", "pay", "tt", "hw", "not", "iep", "por", "rep", "aud"],
+        allowedViews: ["dash", "acad", "stu", "adm", "att", "cls", "exm", "prc", "stf", "stf_att", "proxy", "pay", "tt", "hw", "not", "iep", "por", "rep", "aud"],
         defaultView: "dash"
       },
       VicePrincipal: {
@@ -94,12 +94,12 @@ function sa_initSuperAdmin() {
         allowedViews: ["dash", "acad", "stu", "att", "cls", "exm", "tt", "hw", "not", "rep"],
         defaultView: "dash"
       },
-      Accountant: {
-        id: "Accountant",
-        name: "Accountant / Cashier",
+      Accounts: {
+        id: "Accounts",
+        name: "Accounts Staff (Cashier)",
         code: "ACCOUNTS",
         dept: "Finance",
-        badge: "Accountant",
+        badge: "Accounts Cashier",
         badgeClass: "badge-success",
         isSystem: true,
         isCustom: false,
@@ -118,8 +118,8 @@ function sa_initSuperAdmin() {
         isSystem: true,
         isCustom: false,
         status: "active",
-        desc: "Teaching faculty: assigned classes, student roll register, daily attendance, homework evaluation, and examination marks entry.",
-        allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "hw", "exm", "not"],
+        desc: "Teaching faculty: assigned classes, student roll register, daily attendance (Class Teachers), subject marks entry, proxy log, and homework.",
+        allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "tproxy", "hw", "exm", "not"],
         defaultView: "thome"
       },
       ClassTeacher: {
@@ -132,8 +132,8 @@ function sa_initSuperAdmin() {
         isSystem: true,
         isCustom: false,
         status: "active",
-        desc: "Class incharge: manages attendance registers, student diary, progress cards, parent communication, and evaluations.",
-        allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "hw", "exm", "not"],
+        desc: "Class incharge: manages morning attendance registers, student diary, progress cards, parent communication, proxy classes, and evaluations.",
+        allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "tproxy", "hw", "exm", "not"],
         defaultView: "thome"
       },
       OfficeStaff: {
@@ -178,7 +178,7 @@ function sa_initSuperAdmin() {
         allowedViews: ["shome", "sprof", "tt", "satt", "hw", "exm", "sfee", "sprn", "not"],
         defaultView: "shome"
       },
-            DataOperator: {
+      DataOperator: {
         id: "DataOperator",
         name: "Data Operator",
         code: "DATA_OPERATOR",
@@ -209,37 +209,43 @@ function sa_initSuperAdmin() {
     };
   }
 
-  // 2. Module Inventory (5 Categories matching Section 6)
+  // 2. Module Inventory (5 Categories)
   if (!sa.modules) {
     sa.modules = [
       // Category 1: Academic Management
-      { id: "stu", name: "Student Management", code: "ACAD_STU", cat: "Academic Management", status: "active", view: "stu", desc: "Student enrollment roster, bio-data records, class promotions, and profile dossiers.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Accountant", "OfficeStaff", "Teacher", "ClassTeacher"] },
-      { id: "stf", name: "Teacher Management", code: "ACAD_STF", cat: "Academic Management", status: "active", view: "stf", desc: "Faculty records, designations, qualification service books, and identity generation.", roles: ["SuperAdmin", "Admin", "Principal"] },
+      { id: "stu", name: "Student Management", code: "ACAD_STU", cat: "Academic Management", status: "active", view: "stu", desc: "Student enrollment roster, bio-data records, class promotions, and profile dossiers.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "DataOperator", "Accounts", "OfficeStaff", "Teacher", "ClassTeacher"] },
+      { id: "stf", name: "Teacher Management", code: "ACAD_STF", cat: "Academic Management", status: "active", view: "stf", desc: "Faculty records, designations, qualification service books, and identity generation.", roles: ["SuperAdmin", "Admin", "Principal", "DataOperator"] },
       { id: "cls", name: "Class Management", code: "ACAD_CLS", cat: "Academic Management", status: "active", view: "cls", desc: "Class sections, classroom capacity, student strength distribution, and class teacher allotment.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher"] },
       { id: "sub", name: "Subject Management", code: "ACAD_SUB", cat: "Academic Management", status: "active", view: "sub", desc: "Subject curriculum mapping, syllabus schedules, periods allocation, and teacher assignments.", roles: ["SuperAdmin", "Admin", "Principal", "Teacher", "ClassTeacher"] },
-      { id: "att", name: "Daily Attendance", code: "ACAD_ATT", cat: "Academic Management", status: "active", view: "att", desc: "Daily morning roll-call attendance registers, monthly percentages, and SMS absence alerts.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher"] },
-      { id: "exm", name: "Examinations & Marks", code: "ACAD_EXM", cat: "Academic Management", status: "active", view: "exm", desc: "Evaluation 1 to 4 marks recording, examination scheduling, grade tabulation, and marksheets.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher", "Student", "Parent"] },
+      { id: "att", name: "Daily Attendance", code: "ACAD_ATT", cat: "Academic Management", status: "active", view: "att", desc: "Daily morning roll-call attendance registers, half-day lock controls, and absence alerts.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "DataOperator", "Teacher", "ClassTeacher"] },
+      { id: "exm", name: "Examinations & Marks", code: "ACAD_EXM", cat: "Academic Management", status: "active", view: "exm", desc: "Evaluation 1 to 4 marks recording, subject-teacher scoping, grade tabulation, and marksheets.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "DataOperator", "Teacher", "ClassTeacher", "Student", "Parent"] },
       { id: "acad", name: "Academic Management Hub", code: "ACAD_HUB", cat: "Academic Management", status: "active", view: "acad", desc: "Holistic academic flow engine: class-wise progress analytics, promotion matrices, and report cards.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal"] },
       { id: "tt", name: "Timetable & Schedule", code: "ACAD_TT", cat: "Academic Management", status: "active", view: "tt", desc: "Weekly period schedules, room allotments, teacher workload optimization, and conflict checks.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher", "Student", "Parent"] },
       { id: "hw", name: "Homework & Assignments", code: "ACAD_HW", cat: "Academic Management", status: "active", view: "hw", desc: "Daily homework assignments, digital diary entries, task submission, and teacher evaluations.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher", "Student", "Parent"] },
       { id: "iep", name: "IEP & Special Support", code: "ACAD_IEP", cat: "Academic Management", status: "active", view: "iep", desc: "Individualized Education Plans, remedial tracking, sensory accommodations, and psychologist notes.", roles: ["SuperAdmin", "Admin", "Principal"] },
 
       // Category 2: Administration
-      { id: "adm", name: "Admission Management", code: "ADM_INTAKE", cat: "Administration", status: "active", view: "adm", desc: "New candidate intake, blank admission form generation, RTE quota verification, and enrollment numbering.", roles: ["SuperAdmin", "Admin", "Principal", "OfficeStaff"] },
-      { id: "prc", name: "Print Centre & ID Cards", code: "ADM_PRINT", cat: "Administration", status: "active", view: "prc", desc: "Direct production terminal for student ID cards, faculty badges, admit cards, and certificates.", roles: ["SuperAdmin", "Admin", "Principal", "OfficeStaff", "Accountant"] },
-      { id: "not", name: "Notice & Circular Board", code: "ADM_NOTICES", cat: "Administration", status: "active", view: "not", desc: "Official school notices, circular uploads, PDF attachments, and holiday broadcasts.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Teacher", "ClassTeacher", "OfficeStaff", "Librarian", "Student", "Parent"] },
+      { id: "adm", name: "Admission Management", code: "ADM_INTAKE", cat: "Administration", status: "active", view: "adm", desc: "New candidate intake, blank admission form generation, RTE quota verification, and enrollment numbering.", roles: ["SuperAdmin", "Admin", "Principal", "DataOperator", "OfficeStaff"] },
+      { id: "prc", name: "Print Centre & ID Cards", code: "ADM_PRINT", cat: "Administration", status: "active", view: "prc", desc: "Direct production terminal for student ID cards, faculty badges, admit cards, and certificates.", roles: ["SuperAdmin", "Admin", "Principal", "DataOperator", "OfficeStaff", "Accounts"] },
+      { id: "not", name: "Notice & Circular Board", code: "ADM_NOTICES", cat: "Administration", status: "active", view: "not", desc: "Official school notices, circular uploads, PDF attachments, and holiday broadcasts.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "DataOperator", "Teacher", "ClassTeacher", "OfficeStaff", "Librarian", "Student", "Parent"] },
       { id: "stf_att", name: "Staff Attendance & Leave", code: "ADM_STAFF_ATT", cat: "Administration", status: "active", view: "stf_att", desc: "Biometric and daily staff attendance registers, casual/medical leave requisitions, and approvals.", roles: ["SuperAdmin", "Admin", "Principal"] },
 
       // Category 3: Finance
-      { id: "fee", name: "Fee Management & Counter", code: "FIN_FEE", cat: "Finance", status: "active", view: "fee", desc: "Fee collection counter, receipt generation, pending dues ledger, waiver authorizations, and reconciliation.", roles: ["SuperAdmin", "Admin", "Accountant"] },
-      { id: "exp", name: "Expense & Accounts Ledger", code: "FIN_EXP", cat: "Finance", status: "active", view: "exp", desc: "School operating expenditure vouchers, vendor payment ledger, petty cash records, and audit proofs.", roles: ["SuperAdmin", "Admin", "Accountant"] },
-      { id: "pay", name: "Salary & Payroll Management", code: "FIN_PAY", cat: "Finance", status: "active", view: "pay", desc: "Faculty salary payroll registers, statutory allowances, deductions, pay slips, and SBI bank annexures.", roles: ["SuperAdmin", "Admin", "Principal"] },
-      { id: "rep", name: "Reports & Financial Statements", code: "FIN_REP", cat: "Finance", status: "active", view: "rep", desc: "Annual balance sheets, profit & loss statements, defaulter matrices, cash-flow, and tax reports.", roles: ["SuperAdmin", "Admin", "Principal", "Accountant"] },
+      { id: "fee", name: "Fee Management & Counter", code: "FIN_FEE", cat: "Finance", status: "active", view: "fee", desc: "Fee collection counter, receipt generation, pending dues ledger, waiver authorizations, and reconciliation.", roles: ["SuperAdmin", "Admin", "DataOperator", "Accounts"] },
+      { id: "exp", name: "Expense & Accounts Ledger", code: "FIN_EXP", cat: "Finance", status: "active", view: "exp", desc: "School operating expenditure vouchers, vendor payment ledger, petty cash records, and audit proofs.", roles: ["SuperAdmin", "Admin", "Accounts"] },
+      { id: "pay", name: "Salary & Payroll Management", code: "FIN_PAY", cat: "Finance", status: "active", view: "pay", desc: "Faculty salary payroll registers, statutory allowances, proxy credits, pay slips, and SBI bank annexures.", roles: ["SuperAdmin", "Admin", "Principal", "Accounts"] },
+      { id: "proxy", name: "Proxy Classes & Extra Pay", code: "FIN_PROXY", cat: "Finance", status: "active", view: "proxy", desc: "Teacher substitution register, period logs, extra pay approvals, and monthly payroll linkage.", roles: ["SuperAdmin", "Admin", "Principal"] },
+      { id: "rep", name: "Reports & Financial Statements", code: "FIN_REP", cat: "Finance", status: "active", view: "rep", desc: "Annual balance sheets, profit & loss statements, attendance CSVs, defaulter matrices, and cash-flow reports.", roles: ["SuperAdmin", "Admin", "Principal", "Accounts"] },
 
       // Category 4: Communication
       { id: "por", name: "Parent & Community Portal", code: "COMM_PORTAL", cat: "Communication", status: "active", view: "por", desc: "Parent communication channel, feedback notes, grievance tracker, and PTA meeting circulars.", roles: ["SuperAdmin", "Admin", "Principal", "OfficeStaff"] },
       { id: "shome", name: "Student Learning Portal", code: "COMM_STUDENT", cat: "Communication", status: "active", view: "shome", desc: "Student self-service workspace, exam admit tickets, marks history, and homework status.", roles: ["Student", "Parent"] },
       { id: "thome", name: "Teacher Workspace Desk", code: "COMM_TEACHER", cat: "Communication", status: "active", view: "thome", desc: "Daily classroom operations console, attendance marking, homework diary, and subject evaluations.", roles: ["Teacher", "ClassTeacher"] },
+      { id: "tprof", name: "My Profile & Details", code: "COMM_TPROF", cat: "Communication", status: "active", view: "tprof", desc: "Faculty personal dossier, assigned subjects/classes, salary summary, and printable ID card.", roles: ["Teacher", "ClassTeacher"] },
+      { id: "tatt", name: "My Attendance & Leaves", code: "COMM_TATT", cat: "Communication", status: "active", view: "tatt", desc: "Personal faculty daily attendance register and casual/medical leave request portal.", roles: ["Teacher", "ClassTeacher"] },
+      { id: "tproxy", name: "Teacher Proxy Log", code: "COMM_TPROXY", cat: "Communication", status: "active", view: "tproxy", desc: "Self-service teacher proxy class submission, monthly extra-pay tracker, and approval status.", roles: ["Teacher", "ClassTeacher"] },
+
+      { id: "dash", name: "Dashboard Overview", code: "CORE_DASH", cat: "Administration", status: "active", view: "dash", desc: "Institutional telemetry dashboard, financial trends, class summaries, and quick desk actions.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Accounts", "DataOperator", "OfficeStaff", "Librarian"] },
 
       // Category 5: System Management
       { id: "superadmin", name: "Super Admin Control Centre", code: "SYS_MASTER", cat: "System Management", status: "active", view: "superadmin", desc: "Supreme master console: role configurations, granular permissions, feature assignments, and security audit logs.", roles: ["SuperAdmin", "Admin"] },
@@ -252,7 +258,7 @@ function sa_initSuperAdmin() {
   if (!sa.permissionsMatrix) {
     sa.permissionsMatrix = {};
     const allPermLevels = ["view", "create", "edit", "delete", "approve", "print", "download", "export", "manage", "assign"];
-    
+
     // Seed default permissions for each module
     sa.modules.forEach(m => {
       sa.permissionsMatrix[m.id] = {
@@ -260,9 +266,16 @@ function sa_initSuperAdmin() {
         Admin: [...allPermLevels],
         Principal: ["view", "create", "edit", "approve", "print", "download", "export", "manage"],
         VicePrincipal: ["view", "create", "edit", "print", "download"],
-        Accountant: m.cat === "Finance" ? ["view", "create", "edit", "print", "download", "export", "manage"] : ["view", "print"],
-        Teacher: ["view", "create", "edit", "print"],
-        ClassTeacher: ["view", "create", "edit", "print", "download"],
+        Accounts: m.cat === "Finance" ? ["view", "create", "edit", "print", "download", "export", "manage"] : ["view", "print"],
+        DataOperator: ["stu", "adm", "att", "exm", "prc"].includes(m.id)
+          ? ["view", "create", "edit", "print", "download"]
+          : (["fee", "stf", "not", "dash"].includes(m.id) ? ["view", "print"] : []),
+        Teacher: ["thome", "tprof", "att", "tatt", "tproxy", "exm", "hw"].includes(m.id)
+          ? ["view", "create", "edit", "print"]
+          : (["cls", "sub", "tt", "not"].includes(m.id) ? ["view", "print"] : []),
+        ClassTeacher: ["thome", "tprof", "att", "tatt", "tproxy", "exm", "hw"].includes(m.id)
+          ? ["view", "create", "edit", "print", "download"]
+          : (["cls", "sub", "tt", "not"].includes(m.id) ? ["view", "print", "download"] : []),
         OfficeStaff: ["view", "create", "print"],
         Librarian: ["view", "create", "edit", "print"],
         Student: ["view", "download", "print"],
@@ -281,8 +294,8 @@ function sa_initSuperAdmin() {
         icon: "🏆",
         cat: "Academic Management",
         targetView: "acad",
-        assignedRoles: ["SuperAdmin", "Admin", "Principal", "Teacher"],
-        assignedUsers: [2], // Teacher Anima Dey
+        assignedRoles: ["SuperAdmin", "Admin", "Principal"],
+        assignedUsers: [],
         permissions: ["view", "create", "print", "download"],
         visibility: "both",
         status: "active",
@@ -309,26 +322,7 @@ function sa_initSuperAdmin() {
 
   // 5. Individual User Overrides & Additional Features (Section 4 & 5)
   if (!sa.userOverrides) {
-    sa.userOverrides = {
-      // Example: Teacher ID 2 (Anima Dey) granted Exam Scheduling & Marksheet Printing
-      "2": {
-        userId: 2,
-        userName: "Anima Dey",
-        userRole: "Teacher",
-        additionalViews: ["exm", "prc", "acad"],
-        additionalFeatures: ["Exam Scheduling", "Marksheet Printing", "ID Card Generation"],
-        restrictedClasses: ["1", "2"],
-        restrictedStudents: "all",
-        temporaryUntil: "2026-12-31T23:59:59.000Z",
-        customPermissions: {
-          exm: ["view", "create", "edit", "print"],
-          prc: ["view", "print"],
-          acad: ["view", "print", "download"]
-        },
-        isLocked: false,
-        lockReason: ""
-      }
-    };
+    sa.userOverrides = {};
   }
 
   // 6. Access Requests Workflow (Section 9)
@@ -336,8 +330,8 @@ function sa_initSuperAdmin() {
     sa.accessRequests = [
       {
         id: "REQ-2026-081",
-        userId: 3,
-        userName: "Debashish Roy (Computer Instructor)",
+        userId: 2004,
+        userName: "Kabir Ahmed (Mathematics Faculty)",
         userRole: "Teacher",
         requestedModule: "prc",
         requestedModuleName: "Print Centre & ID Cards",
@@ -351,8 +345,8 @@ function sa_initSuperAdmin() {
       },
       {
         id: "REQ-2026-079",
-        userId: 4,
-        userName: "Dipali Paul (Primary Teacher)",
+        userId: 2003,
+        userName: "Mamoni Nath (Primary Teacher)",
         userRole: "Teacher",
         requestedModule: "fee",
         requestedModuleName: "Fee Management & Counter",
@@ -398,7 +392,7 @@ function sa_initSuperAdmin() {
       sessionTimeoutMinutes: 60,
       emergencyLock: false,
       systemAnnouncements: [
-        { id: "sa_ann_1", text: "Notice: Annual Term Evaluation III marks entry open for all class teachers. Deadline: Nov 25.", type: "info", active: true }
+        { id: "sa_ann_1", text: "Notice: Annual Evaluation marks entry open for all subject & class teachers.", type: "info", active: true }
       ]
     };
   }
@@ -407,10 +401,389 @@ function sa_initSuperAdmin() {
   if (!sa.securityLogs) {
     sa.securityLogs = [
       { id: "SEC-1001", time: "2026-11-08 09:12 AM", actor: "Super Admin", action: "SYSTEM_INITIALIZED", target: "Access Control Engine", oldVal: "Legacy Static RBAC", newVal: "Super Admin Control Centre v5.0", details: "Installed dynamic master permission engine with 10 granular privilege levels.", status: "success" },
-      { id: "SEC-1002", time: "2026-11-08 10:05 AM", actor: "Super Admin", action: "FEATURE_ASSIGNED", target: "Teacher: Anima Dey (IES-EMP-002)", oldVal: "Default Teacher", newVal: "+Examinations, +Print Centre, +Academic Hub", details: "Delegated examination marks scheduling and marksheet printing with Class 1 & 2 restriction.", status: "success" },
-      { id: "SEC-1003", time: "2026-11-07 04:32 PM", actor: "System Security", action: "SECURITY_CHECK", target: "Role Matrix Validation", oldVal: "N/A", newVal: "11 Roles Validated", details: "Periodic integrity verification passed. Zero unauthorized privilege escalations.", status: "success" }
+      { id: "SEC-1002", time: "2026-11-08 10:05 AM", actor: "Super Admin", action: "FEATURE_ASSIGNED", target: "Teacher: Ritu Das (IES-EMP-002)", oldVal: "Default Teacher", newVal: "+Examinations, +Print Centre, +Academic Hub", details: "Delegated examination marks scheduling and marksheet printing with Class 1 & 2 restriction.", status: "success" },
+      { id: "SEC-1003", time: "2026-11-07 04:32 PM", actor: "System Security", action: "SECURITY_CHECK", target: "Role Matrix Validation", oldVal: "N/A", newVal: "12 Roles Validated", details: "Periodic integrity verification passed. Zero unauthorized privilege escalations.", status: "success" }
     ];
   }
+
+  sa_reconcileSuperAdminCatalog();
+  sa_syncRolePermissions();
+}
+
+function sa_reconcileSuperAdminCatalog() {
+  if (typeof S !== "undefined" && S) window.S = S;
+  if (!window.S || !S.superadmin) return false;
+  const sa = S.superadmin;
+  let dirty = false;
+  const isV2Migration = Number(sa._catalogVersion || 0) < 2;
+  const isV3Migration = Number(sa._catalogVersion || 0) < 3;
+
+  // 1. Canonical roles ensure + Accountant -> Accounts migration
+  if (!sa.roles || typeof sa.roles !== "object") sa.roles = {};
+  if (sa.roles.Accountant && !sa.roles.Accounts) {
+    sa.roles.Accounts = Object.assign({}, sa.roles.Accountant, {
+      id: "Accounts",
+      code: "ACCOUNTS",
+      name: sa.roles.Accountant.name === "Accountant / Cashier" ? "Accounts Staff (Cashier)" : sa.roles.Accountant.name
+    });
+    delete sa.roles.Accountant;
+    dirty = true;
+  } else if (sa.roles.Accountant && sa.roles.Accounts) {
+    delete sa.roles.Accountant;
+    dirty = true;
+  }
+
+  const canonicalRoles = {
+    SuperAdmin: { id: "SuperAdmin", name: "Super Administrator", code: "SUPER_ADMIN", dept: "Executive Board", badge: "Super Admin", badgeClass: "badge-danger", isSystem: true, isCustom: false, status: "active", desc: "Supreme master authority: Unrestricted control over all ERP modules, configuration, security, user permissions, and custom features.", allowedViews: (typeof ALL_SYSTEM_VIEWS !== "undefined" ? ALL_SYSTEM_VIEWS : []).concat(["superadmin"]), defaultView: "superadmin" },
+    Admin: { id: "Admin", name: "Administrator (Master)", code: "ADMIN", dept: "Administration", badge: "Admin", badgeClass: "badge-primary", isSystem: true, isCustom: false, status: "active", desc: "Full operational access across school modules: Student Directory, Admissions, Fee Counter, Accounts, Payroll, Examinations, Print Centre, System Settings.", allowedViews: (typeof ALL_SYSTEM_VIEWS !== "undefined" ? ALL_SYSTEM_VIEWS : []).concat(["superadmin"]), defaultView: "dash" },
+    Principal: { id: "Principal", name: "Principal / Headmaster", code: "PRINCIPAL", dept: "Academics", badge: "Principal", badgeClass: "badge-info", isSystem: true, isCustom: false, status: "active", desc: "Academic & institutional oversight: monitors class attendance, student directory, 4-evaluation progress, marks verification, staff leave approvals.", allowedViews: ["dash", "acad", "stu", "adm", "att", "cls", "exm", "prc", "stf", "stf_att", "proxy", "pay", "tt", "hw", "not", "iep", "por", "rep", "aud"], defaultView: "dash" },
+    VicePrincipal: { id: "VicePrincipal", name: "Vice Principal", code: "VP", dept: "Academics", badge: "Vice Principal", badgeClass: "badge-info", isSystem: true, isCustom: false, status: "active", desc: "Academic coordination: timetable scheduling, classroom duty supervision, teacher substitute management, and student discipline records.", allowedViews: ["dash", "acad", "stu", "att", "cls", "exm", "tt", "hw", "not", "rep"], defaultView: "dash" },
+    Accounts: { id: "Accounts", name: "Accounts Staff (Cashier)", code: "ACCOUNTS", dept: "Finance", badge: "Accounts Cashier", badgeClass: "badge-success", isSystem: true, isCustom: false, status: "active", desc: "Fee collection counter: records cash / UPI payments, generates official vouchers, tracks dues, and records school expenses.", allowedViews: ["fee", "dash", "stu", "exp", "prc", "not", "rep"], defaultView: "fee" },
+    DataOperator: { id: "DataOperator", name: "Data Operator", code: "DATA_OPERATOR", dept: "Data Operations", badge: "Data Operator", badgeClass: "badge-warning", isSystem: true, isCustom: false, status: "active", desc: "Operational data entry specialist: Student management, admissions, 4-evaluation exam marks entry, marksheet & ID card printing, daily attendance entry, and read-only fee dues viewing.", allowedViews: ["dash", "stu", "adm", "exm", "prc", "att", "fee", "stf", "not"], defaultView: "stu" },
+    Teacher: { id: "Teacher", name: "Teaching Faculty", code: "TEACHER", dept: "Academics", badge: "Teacher", badgeClass: "badge-warning", isSystem: true, isCustom: false, status: "active", desc: "Teaching faculty: assigned classes, student roll register, daily attendance (Class Teachers), subject marks entry, proxy log, and homework.", allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "tproxy", "hw", "exm", "not"], defaultView: "thome" },
+    ClassTeacher: { id: "ClassTeacher", name: "Class Teacher", code: "CLASS_TEACHER", dept: "Academics", badge: "Class Teacher", badgeClass: "badge-warning", isSystem: true, isCustom: false, status: "active", desc: "Class incharge: manages morning attendance registers, student diary, progress cards, parent communication, proxy classes, and evaluations.", allowedViews: ["thome", "tprof", "cls", "sub", "tt", "att", "tatt", "tproxy", "hw", "exm", "not"], defaultView: "thome" },
+    OfficeStaff: { id: "OfficeStaff", name: "Office Staff / Clerk", code: "OFFICE_STAFF", dept: "Administration", badge: "Office Staff", badgeClass: "badge-secondary", isSystem: true, isCustom: false, status: "active", desc: "Front desk & office administration: student inquiries, admission documentation, general notices, student certificates, and registry maintenance.", allowedViews: ["dash", "adm", "stu", "prc", "not", "por"], defaultView: "adm" },
+    Librarian: { id: "Librarian", name: "Librarian", code: "LIBRARIAN", dept: "Library & Resource", badge: "Librarian", badgeClass: "badge-info", isSystem: true, isCustom: false, status: "active", desc: "School library & book inventory manager: book lending records, book returns, accession catalog, and textbook distribution.", allowedViews: ["dash", "stu", "not", "prc"], defaultView: "dash" },
+    Student: { id: "Student", name: "Student", code: "STUDENT", dept: "Students", badge: "Student", badgeClass: "badge-info", isSystem: true, isCustom: false, status: "active", desc: "Student learning desk: class timetable, homework tasks, attendance calendar, 4-evaluation report cards, and fee receipt history.", allowedViews: ["shome", "sprof", "tt", "satt", "hw", "exm", "sfee", "sprn", "not"], defaultView: "shome" },
+    Parent: { id: "Parent", name: "Parent / Guardian", code: "PARENT", dept: "Parents", badge: "Parent", badgeClass: "badge-info", isSystem: true, isCustom: false, status: "active", desc: "Parent portal: child's timetable, homework tasks, attendance calendar, 4-evaluation report cards, and fee receipt history.", allowedViews: ["shome", "sprof", "tt", "satt", "hw", "exm", "sfee", "sprn", "not"], defaultView: "shome" }
+  };
+
+  Object.keys(canonicalRoles).forEach(rk => {
+    if (!sa.roles[rk]) {
+      sa.roles[rk] = JSON.parse(JSON.stringify(canonicalRoles[rk]));
+      dirty = true;
+    }
+  });
+
+  if (isV2Migration) {
+    ["tprof", "tatt", "tproxy"].forEach(v => {
+      if (sa.roles.Teacher && Array.isArray(sa.roles.Teacher.allowedViews) && !sa.roles.Teacher.allowedViews.includes(v)) {
+        sa.roles.Teacher.allowedViews.push(v);
+        dirty = true;
+      }
+      if (sa.roles.ClassTeacher && Array.isArray(sa.roles.ClassTeacher.allowedViews) && !sa.roles.ClassTeacher.allowedViews.includes(v)) {
+        sa.roles.ClassTeacher.allowedViews.push(v);
+        dirty = true;
+      }
+    });
+    if (sa.roles.Principal && Array.isArray(sa.roles.Principal.allowedViews) && !sa.roles.Principal.allowedViews.includes("proxy")) {
+      sa.roles.Principal.allowedViews.push("proxy");
+      dirty = true;
+    }
+    ["SuperAdmin", "Admin"].forEach(rk => {
+      if (sa.roles[rk] && Array.isArray(sa.roles[rk].allowedViews)) {
+        ["proxy", "stf_att"].forEach(v => {
+          if (!sa.roles[rk].allowedViews.includes(v)) {
+            sa.roles[rk].allowedViews.push(v);
+            dirty = true;
+          }
+        });
+      }
+    });
+  }
+
+  // 2. Canonical modules reconciliation (adds missing proxy, tprof, tatt, tproxy, migrates Accountant role tag)
+  if (!Array.isArray(sa.modules)) sa.modules = [];
+  const requiredModules = [
+    { id: "dash", name: "Dashboard Overview", code: "CORE_DASH", cat: "Administration", status: "active", view: "dash", desc: "Institutional telemetry dashboard, financial trends, class summaries, and quick desk actions.", roles: ["SuperAdmin", "Admin", "Principal", "VicePrincipal", "Accounts", "DataOperator", "OfficeStaff", "Librarian"] },
+    { id: "proxy", name: "Proxy Classes & Extra Pay", code: "FIN_PROXY", cat: "Finance", status: "active", view: "proxy", desc: "Teacher substitution register, period logs, extra pay approvals, and monthly payroll linkage.", roles: ["SuperAdmin", "Admin", "Principal"] },
+    { id: "tprof", name: "My Profile & Details", code: "COMM_TPROF", cat: "Communication", status: "active", view: "tprof", desc: "Faculty personal dossier, assigned subjects/classes, salary summary, and printable ID card.", roles: ["Teacher", "ClassTeacher"] },
+    { id: "tatt", name: "My Attendance & Leaves", code: "COMM_TATT", cat: "Communication", status: "active", view: "tatt", desc: "Personal faculty daily attendance register and casual/medical leave request portal.", roles: ["Teacher", "ClassTeacher"] },
+    { id: "tproxy", name: "Teacher Proxy Log", code: "COMM_TPROXY", cat: "Communication", status: "active", view: "tproxy", desc: "Self-service teacher proxy class submission, monthly extra-pay tracker, and approval status.", roles: ["Teacher", "ClassTeacher"] }
+  ];
+  requiredModules.forEach(rm => {
+    if (!sa.modules.some(m => m.id === rm.id || m.view === rm.view)) {
+      sa.modules.push(rm);
+      dirty = true;
+    }
+  });
+  sa.modules.forEach(m => {
+    if (Array.isArray(m.roles) && m.roles.includes("Accountant")) {
+      m.roles = Array.from(new Set(m.roles.map(r => r === "Accountant" ? "Accounts" : r)));
+      dirty = true;
+    }
+    if (m.id === "exm" && m.desc && m.desc.includes("Evaluation 1 to 4")) {
+      m.desc = "1st Unit Test, Half Yearly, 2nd Unit Test & Annual Exam marks recording, subject-teacher scoping, and marksheets.";
+      dirty = true;
+    }
+    if (m.id === "att" && m.desc && !m.desc.includes("half-day")) {
+      m.desc = "Daily morning roll-call attendance registers, half-day lock controls, and absence alerts.";
+      dirty = true;
+    }
+  });
+
+  // 3. Permission Matrix reconciliation (migrate Accountant -> Accounts, fill any missing modules/roles)
+  if (!sa.permissionsMatrix || typeof sa.permissionsMatrix !== "object") sa.permissionsMatrix = {};
+  Object.keys(sa.permissionsMatrix).forEach(modKey => {
+    const row = sa.permissionsMatrix[modKey];
+    if (!row || typeof row !== "object") return;
+    if (row.Accountant && !row.Accounts) {
+      row.Accounts = [...row.Accountant];
+      delete row.Accountant;
+      dirty = true;
+    } else if (row.Accountant && row.Accounts) {
+      delete row.Accountant;
+      dirty = true;
+    }
+  });
+  const allPermLevels = ["view", "create", "edit", "delete", "approve", "print", "download", "export", "manage", "assign"];
+  const allRoleKeys = Object.keys(sa.roles);
+  sa.modules.forEach(m => {
+    if (!sa.permissionsMatrix[m.id]) {
+      sa.permissionsMatrix[m.id] = {};
+      dirty = true;
+    }
+    const row = sa.permissionsMatrix[m.id];
+    allRoleKeys.forEach(rk => {
+      if (!row[rk]) {
+        if (rk === "SuperAdmin" || rk === "Admin") row[rk] = [...allPermLevels];
+        else if (rk === "Principal") row[rk] = ["view", "create", "edit", "approve", "print", "download", "export", "manage"];
+        else if (rk === "VicePrincipal") row[rk] = ["view", "create", "edit", "print", "download"];
+        else if (rk === "Accounts") row[rk] = m.cat === "Finance" ? ["view", "create", "edit", "print", "download", "export", "manage"] : ["view", "print"];
+        else if (rk === "DataOperator") {
+          row[rk] = ["stu", "adm", "att", "exm", "prc"].includes(m.id)
+            ? ["view", "create", "edit", "print", "download"]
+            : (["fee", "stf", "not", "dash"].includes(m.id) ? ["view", "print"] : []);
+        } else if (rk === "Teacher" || rk === "ClassTeacher") {
+          const isTMod = ["thome", "tprof", "att", "tatt", "tproxy", "exm", "hw"].includes(m.id);
+          const isTView = ["cls", "sub", "tt", "not"].includes(m.id);
+          row[rk] = isTMod ? ["view", "create", "edit", "print"] : (isTView ? ["view", "print"] : []);
+        } else if (rk === "OfficeStaff") row[rk] = ["view", "create", "print"];
+        else if (rk === "Librarian") row[rk] = ["view", "create", "edit", "print"];
+        else if (rk === "Student" || rk === "Parent") {
+          row[rk] = ["shome", "tt", "hw", "exm", "not"].includes(m.id) ? ["view", "download", "print"] : [];
+        } else {
+          row[rk] = (sa.roles[rk].allowedViews || []).includes(m.id) ? ["view"] : [];
+        }
+        dirty = true;
+      }
+    });
+  });
+
+  // 4. Custom features, dashboard configs & accounts role migration
+  if (Array.isArray(sa.customFeatures)) {
+    sa.customFeatures.forEach(cf => {
+      if (Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes("Accountant")) {
+        cf.assignedRoles = Array.from(new Set(cf.assignedRoles.map(r => r === "Accountant" ? "Accounts" : r)));
+        dirty = true;
+      }
+      if (cf.id === "cf_olympiad" && Array.isArray(cf.assignedUsers) && cf.assignedUsers.length === 1 && Number(cf.assignedUsers[0]) === 2) {
+        cf.assignedUsers = [2002];
+        dirty = true;
+      }
+    });
+  }
+  if (sa.dashboardConfigs && sa.dashboardConfigs.Accountant && !sa.dashboardConfigs.Accounts) {
+    sa.dashboardConfigs.Accounts = sa.dashboardConfigs.Accountant;
+    delete sa.dashboardConfigs.Accountant;
+    dirty = true;
+  }
+  if (Array.isArray(sa.accounts)) {
+    sa.accounts.forEach(a => {
+      if (a && a.role === "Accountant") { a.role = "Accounts"; dirty = true; }
+    });
+  }
+
+  // 5. Migrate legacy override key "2" (Anima Dey) -> "2002" (Ritu Das) so it never collides with Principal id=2
+  if (sa.userOverrides && typeof sa.userOverrides === "object") {
+    Object.values(sa.userOverrides).forEach(ov => {
+      if (ov && ov.userRole === "Accountant") { ov.userRole = "Accounts"; dirty = true; }
+    });
+    const leg2 = sa.userOverrides["2"];
+    if (leg2 && !sa.userOverrides["2002"] && (leg2.userRole === "Teacher" || String(leg2.userName || "").includes("Anima Dey"))) {
+      sa.userOverrides["2002"] = Object.assign({}, leg2, {
+        userId: 2002,
+        staffId: 2,
+        userName: String(leg2.userName || "").includes("Anima") ? "Ritu Das" : leg2.userName
+      });
+      delete sa.userOverrides["2"];
+      dirty = true;
+    }
+  }
+
+  // 6. V3 cleanup: strip legacy demo seed giving Teacher unauthorized Acad Hub / Print Centre access unless intentionally customized
+  if (isV3Migration) {
+    if (Array.isArray(sa.customFeatures)) {
+      sa.customFeatures.forEach(cf => {
+        if (cf.id === "cf_olympiad" && cf.expiresAt === "2027-03-31") {
+          if (Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes("Teacher")) {
+            cf.assignedRoles = cf.assignedRoles.filter(r => r !== "Teacher");
+            dirty = true;
+          }
+          if (Array.isArray(cf.assignedUsers) && cf.assignedUsers.length === 1 && [2, 2002].includes(Number(cf.assignedUsers[0]))) {
+            cf.assignedUsers = [];
+            dirty = true;
+          }
+        }
+      });
+    }
+    if (sa.userOverrides && sa.userOverrides["2002"]) {
+      const ov2002 = sa.userOverrides["2002"];
+      const views = Array.isArray(ov2002.additionalViews) ? ov2002.additionalViews : [];
+      if (ov2002.temporaryUntil === "2026-12-31T23:59:59.000Z" && views.includes("exm") && views.includes("prc") && views.includes("acad") && !ov2002.isLocked) {
+        delete sa.userOverrides["2002"];
+        dirty = true;
+      }
+    }
+    if (sa.roles && sa.roles.Admin) {
+      const fullViews = (typeof ALL_SYSTEM_VIEWS !== "undefined" ? ALL_SYSTEM_VIEWS : []).concat(["superadmin"]);
+      fullViews.forEach(v => {
+        if (!sa.roles.Admin.allowedViews.includes(v)) {
+          sa.roles.Admin.allowedViews.push(v);
+          dirty = true;
+        }
+      });
+    }
+    sa._catalogVersion = 3;
+    dirty = true;
+  } else if (isV2Migration) {
+    sa._catalogVersion = 3;
+    dirty = true;
+  }
+
+  // Ensure all DEFAULT_SYSTEM_TEMPLATES (including Character Certificate) exist in catalog
+  if (typeof DEFAULT_SYSTEM_TEMPLATES !== "undefined" && Array.isArray(DEFAULT_SYSTEM_TEMPLATES)) {
+    if (!Array.isArray(sa.templates)) {
+      sa.templates = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_TEMPLATES));
+      dirty = true;
+    } else {
+      DEFAULT_SYSTEM_TEMPLATES.forEach(defTpl => {
+        if (!sa.templates.some(t => t && (t.id === defTpl.id || t.category === defTpl.category))) {
+          sa.templates.push(JSON.parse(JSON.stringify(defTpl)));
+          dirty = true;
+        }
+      });
+    }
+  }
+  return dirty;
+}
+
+function sa_syncRolePermissions() {
+  if (typeof S === "undefined" || !S || !S.superadmin || !S.superadmin.roles || typeof ROLE_PERMISSIONS === "undefined") return;
+  const sa = S.superadmin;
+  const mx = sa.permissionsMatrix || {};
+  const hasPermIn = (modId, roleId, list) => {
+    const arr = mx[modId] && mx[modId][roleId];
+    return Array.isArray(arr) ? list.some(p => arr.includes(p)) : false;
+  };
+
+  Object.keys(sa.roles).forEach(roleId => {
+    const sr = sa.roles[roleId];
+    if (!sr) return;
+    const isDisabled = sr.status === "disabled" || sr.status === "inactive";
+    const base = ROLE_PERMISSIONS[roleId] || {};
+    const computedAllowed = isDisabled
+      ? []
+      : Array.from(new Set(Array.isArray(sr.allowedViews) ? sr.allowedViews : (base.allowedViews || ["dash"])));
+    const isSuper = roleId === "SuperAdmin" || roleId === "Admin";
+
+    ROLE_PERMISSIONS[roleId] = Object.assign({}, base, {
+      name: sr.name || base.name || roleId,
+      user: base.user || sr.name || roleId,
+      title: sr.dept ? `${sr.dept} Workspace` : (base.title || sr.name || roleId),
+      badge: sr.badge || sr.name || base.badge || roleId,
+      badgeClass: sr.badgeClass || base.badgeClass || "badge-secondary",
+      allowedViews: computedAllowed,
+      defaultView: sr.defaultView || base.defaultView || "dash",
+      desc: sr.desc || base.desc || "",
+      status: sr.status || "active",
+      canDeleteStudent: !isDisabled && (isSuper || hasPermIn("stu", roleId, ["delete"])),
+      canCollectFee: !isDisabled && (isSuper || hasPermIn("fee", roleId, ["create", "edit", "manage"])),
+      canEditMarks: !isDisabled && (isSuper || hasPermIn("exm", roleId, ["create", "edit", "manage"])),
+      canApproveLeave: !isDisabled && (isSuper || hasPermIn("stf_att", roleId, ["approve", "manage"]) || hasPermIn("proxy", roleId, ["approve", "manage"])),
+      canManagePayroll: !isDisabled && (isSuper || hasPermIn("pay", roleId, ["create", "edit", "manage"])),
+      canManageSettings: !isDisabled && (isSuper || hasPermIn("set", roleId, ["edit", "manage"])),
+      canIssueTC: !isDisabled && (isSuper || hasPermIn("prc", roleId, ["create", "manage"]) || hasPermIn("adm", roleId, ["approve", "manage"])),
+      canExportReports: !isDisabled && (isSuper || hasPermIn("rep", roleId, ["export", "download"]))
+    });
+  });
+
+  // Remove deleted custom roles from ROLE_PERMISSIONS
+  Object.keys(ROLE_PERMISSIONS).forEach(rk => {
+    if (!sa.roles[rk] && rk.startsWith("Custom_")) {
+      delete ROLE_PERMISSIONS[rk];
+    }
+  });
+}
+
+function sa_resolveAccount(userIdOrUsername) {
+  const accounts = typeof sa_getSystemAccounts === "function" ? sa_getSystemAccounts() : [];
+  if (userIdOrUsername === null || userIdOrUsername === undefined || userIdOrUsername === "") return null;
+  const num = Number(userIdOrUsername);
+  const str = String(userIdOrUsername).trim().toLowerCase();
+  if (!Number.isNaN(num)) {
+    const exactId = accounts.find(a => Number(a.id) === num);
+    if (exactId) return exactId;
+  }
+  const byUsername = accounts.find(a => String(a.username || "").trim().toLowerCase() === str);
+  if (byUsername) return byUsername;
+  if (!Number.isNaN(num)) {
+    return accounts.find(a =>
+      (a.staffId && 2000 + Number(a.staffId) === num) ||
+      (a.studentId && 1000 + Number(a.studentId) === num) ||
+      (a.staffId && Number(a.staffId) === num) ||
+      (a.studentId && Number(a.studentId) === num)
+    ) || null;
+  }
+  return null;
+}
+
+function sa_getRelatedUserIdsAndKeys(userId) {
+  const accounts = typeof sa_getSystemAccounts === "function" ? sa_getSystemAccounts() : [];
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const acc = sa_resolveAccount(userId || (sessUser && sessUser.username));
+  const staffId = (acc && acc.staffId) || (sessUser && (!userId || Number(sessUser.userId) === Number(userId)) && sessUser.staffId) || null;
+  const studentId = (acc && acc.studentId) || (sessUser && (!userId || Number(sessUser.userId) === Number(userId)) && sessUser.studentId) || null;
+
+  const relatedIds = new Set();
+  const relatedKeys = new Set();
+  const addId = (val) => {
+    if (val === null || val === undefined || val === "") return;
+    const n = Number(val);
+    if (!Number.isNaN(n) && n > 0) relatedIds.add(n);
+    relatedKeys.add(String(val));
+  };
+
+  addId(userId);
+  if (acc) addId(acc.id);
+  if (staffId) {
+    addId(staffId);
+    addId(2000 + Number(staffId));
+  }
+  if (studentId) {
+    addId(studentId);
+    addId(1000 + Number(studentId));
+  }
+  accounts.forEach(a => {
+    if ((staffId && Number(a.staffId) === Number(staffId)) || (studentId && Number(a.studentId) === Number(studentId))) {
+      addId(a.id);
+    }
+  });
+
+  const canonicalKey = acc ? Number(acc.id) : Number(userId);
+  return { canonicalKey, relatedKeys, relatedIds, acc, staffId, studentId };
+}
+
+function sa_resolveUserOverride(sa, userId, role) {
+  if (!sa || !sa.userOverrides) return null;
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const candidates = Array.from(rel.relatedKeys);
+  const acc = rel.acc;
+
+  for (const key of candidates) {
+    const ov = sa.userOverrides[key];
+    if (ov && (!role || !ov.userRole || ov.userRole === role || ov.isLocked || rel.relatedIds.has(Number(ov.userId)) || (rel.staffId && Number(ov.staffId) === Number(rel.staffId)) || (rel.studentId && Number(ov.studentId) === Number(rel.studentId)))) {
+      return ov;
+    }
+  }
+  const byLink = Object.values(sa.userOverrides).find(ov =>
+    ov && (
+      (rel.staffId && Number(ov.staffId) === Number(rel.staffId)) ||
+      (rel.studentId && Number(ov.studentId) === Number(rel.studentId)) ||
+      (acc && Number(ov.userId) === Number(acc.id))
+    )
+  );
+  return byLink || null;
 }
 
 // 2. Persistence and Security Logging Helpers
@@ -464,56 +837,102 @@ function sa_logSecurityAction(action, target, oldVal, newVal, details, status = 
 }
 
 // 3. Runtime Access Control Engine
+const SA_SUBVIEW_PARENT_MAP = {
+  sprof: "shome",
+  satt: "att",
+  sfee: "fee",
+  sprn: "prc"
+};
+
 function sa_isModuleActive(viewId) {
-  if (typeof S !== "undefined" && S) window.S = S; if (!window.S || !S.superadmin || !S.superadmin.modules) return true;
-  const mod = S.superadmin.modules.find(m => m.view === viewId || m.id === viewId);
-  if (!mod) return true;
-  return mod.status === "active";
+  if (typeof S !== "undefined" && S) window.S = S;
+  if (!window.S || !S.superadmin || !S.superadmin.modules) return true;
+  const check = (vid) => {
+    const mod = S.superadmin.modules.find(m => m.view === vid || m.id === vid);
+    return !mod || mod.status === "active";
+  };
+  if (!check(viewId)) return false;
+  const parentMod = SA_SUBVIEW_PARENT_MAP[viewId];
+  if (parentMod && !check(parentMod)) return false;
+  return true;
 }
 
 function sa_getUserAllowedViews(userId, role) {
-  if (typeof S !== "undefined" && S) window.S = S; if (!window.S || !S.superadmin) sa_initSuperAdmin();
+  if (typeof S !== "undefined" && S) window.S = S;
+  if (!window.S || !S.superadmin) sa_initSuperAdmin();
   const sa = S.superadmin;
-  
-  if (role === "SuperAdmin" || role === "Admin") {
-    return ALL_SYSTEM_VIEWS.concat(["superadmin"]);
+
+  if (role === "SuperAdmin") {
+    return (typeof ALL_SYSTEM_VIEWS !== "undefined" ? ALL_SYSTEM_VIEWS : []).concat(["superadmin", "thome", "tprof", "tatt", "tproxy", "shome", "sprof", "satt", "sfee", "sprn"]);
   }
 
   const roleDef = (sa.roles && sa.roles[role]) || (window.ROLE_PERMISSIONS && ROLE_PERMISSIONS[role]);
-  let allowed = roleDef ? [...roleDef.allowedViews] : ["dash"];
+  if (roleDef && (roleDef.status === "disabled" || roleDef.status === "inactive")) {
+    return [];
+  }
+
+  const acc = sa_resolveAccount(userId);
+  if (acc && (acc.status === "locked" || acc.status === "disabled" || acc.status === "suspended")) {
+    return [];
+  }
+
+  const ov = sa_resolveUserOverride(sa, userId, role);
+  if (ov && ov.isLocked) {
+    return [];
+  }
+
+  let allowed = roleDef ? [...(roleDef.allowedViews || ["dash"])] : ["dash"];
+  if (role === "Admin" && !allowed.includes("superadmin")) allowed.push("superadmin");
+
+  // Respect permissionsMatrix "view" checkboxes if configured for this role
+  if (role !== "Admin" && sa.permissionsMatrix) {
+    allowed = allowed.filter(v => {
+      const mxKey = SA_SUBVIEW_PARENT_MAP[v] || v;
+      if (v === "sprof") return sa.permissionsMatrix.shome?.[role]?.includes("view") !== false;
+      const row = sa.permissionsMatrix[mxKey];
+      if (!row || !Array.isArray(row[role])) return true;
+      return row[role].includes("view");
+    });
+  }
 
   // Add individual user overrides if active and not expired
-  if (userId && sa.userOverrides && sa.userOverrides[userId]) {
-    const ov = sa.userOverrides[userId];
-    if (!ov.isLocked) {
-      let expired = false;
-      if (ov.temporaryUntil) {
-        if (new Date(ov.temporaryUntil).getTime() < Date.now()) {
-          expired = true;
-        }
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const matchUserIds = rel.relatedIds;
+  let restrictedViewsSet = new Set();
+
+  if (ov && !ov.isLocked) {
+    const expired = Boolean(ov.temporaryUntil && new Date(ov.temporaryUntil).getTime() < Date.now());
+    if (!expired) {
+      if (Array.isArray(ov.restrictedViews)) {
+        ov.restrictedViews.forEach(rv => restrictedViewsSet.add(rv));
       }
-      if (!expired && ov.additionalViews && Array.isArray(ov.additionalViews)) {
+      if (Array.isArray(ov.additionalViews)) {
         ov.additionalViews.forEach(v => {
-          if (!allowed.includes(v)) allowed.push(v);
+          if (!allowed.includes(v) && !restrictedViewsSet.has(v)) allowed.push(v);
         });
       }
     }
   }
 
-  // Add custom features assigned to user or role
-  if (sa.customFeatures && Array.isArray(sa.customFeatures)) {
+  // Add custom features assigned to user or role (matching userId, sibling staff/student accounts, 2000+staffId, 1000+studentId)
+  if (Array.isArray(sa.customFeatures)) {
+    const nowMs = Date.now();
     sa.customFeatures.forEach(cf => {
       if (cf.status === "active") {
-        const matchesRole = cf.assignedRoles && cf.assignedRoles.includes(role);
-        const matchesUser = userId && cf.assignedUsers && cf.assignedUsers.includes(Number(userId));
-        if ((matchesRole || matchesUser) && cf.targetView) {
-          if (!allowed.includes(cf.targetView)) allowed.push(cf.targetView);
+        if (cf.expiresAt && new Date(cf.expiresAt + "T23:59:59").getTime() < nowMs) return;
+        const matchesRole = Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes(role);
+        const matchesUser = Array.isArray(cf.assignedUsers) && cf.assignedUsers.some(uid => matchUserIds.has(Number(uid)));
+        if ((matchesRole || matchesUser) && cf.targetView && !restrictedViewsSet.has(cf.targetView) && !allowed.includes(cf.targetView)) {
+          allowed.push(cf.targetView);
         }
       }
     });
   }
 
-  // Filter out disabled modules
+  // Apply per-user restrictedViews blocklist and filter out globally disabled modules
+  if (restrictedViewsSet.size > 0 && role !== "Admin") {
+    allowed = allowed.filter(v => !restrictedViewsSet.has(v));
+  }
   allowed = allowed.filter(v => sa_isModuleActive(v));
   return allowed;
 }
@@ -521,58 +940,73 @@ function sa_getUserAllowedViews(userId, role) {
 function sa_hasPermission(moduleKey, permLevel = "view", classId = null) {
   if (window.currentRole === "SuperAdmin") return true;
 
-  if (typeof S !== "undefined" && S) window.S = S; if (!window.S || !S.superadmin) sa_initSuperAdmin();
+  if (typeof S !== "undefined" && S) window.S = S;
+  if (!window.S || !S.superadmin) sa_initSuperAdmin();
   const sa = S.superadmin;
-
-  // Global Emergency Lock
-  if (sa.globalSettings && sa.globalSettings.emergencyLock && permLevel !== "view") {
-    return false;
-  }
-
-  // Module active check
-  if (!sa_isModuleActive(moduleKey)) {
-    return false;
-  }
-
   const role = window.currentRole || "Teacher";
-  const userId = window.activeUserId || (role === "Teacher" ? 2 : (role === "Admin" ? 1 : null));
 
-  // Check user override
-  if (userId && sa.userOverrides && sa.userOverrides[userId]) {
-    const ov = sa.userOverrides[userId];
+  // Disabled role check
+  const roleDef = sa.roles && sa.roles[role];
+  if (roleDef && (roleDef.status === "disabled" || roleDef.status === "inactive")) {
+    return false;
+  }
+
+  // Global Emergency Lock blocks all state-mutating operations for non-SuperAdmins
+  const readOnlyPerms = ["view", "print", "download", "export"];
+  if (sa.globalSettings && sa.globalSettings.emergencyLock && !readOnlyPerms.includes(permLevel)) {
+    return false;
+  }
+
+  // Module active check (including parent module if portal subview)
+  const checkModKey = SA_SUBVIEW_PARENT_MAP[moduleKey] || moduleKey;
+  if (!sa_isModuleActive(moduleKey) || !sa_isModuleActive(checkModKey)) {
+    return false;
+  }
+
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const userId = (sessUser && sessUser.userId) || window.activeUserId || null;
+
+  // Check account status & individual user override
+  const acc = sa_resolveAccount(userId || (sessUser && sessUser.username));
+  if (acc && (acc.status === "locked" || acc.status === "disabled" || acc.status === "suspended")) {
+    return false;
+  }
+
+  const ov = sa_resolveUserOverride(sa, userId, role);
+  if (ov) {
     if (ov.isLocked) return false;
 
-    // Check expiration
-    let expired = false;
-    if (ov.temporaryUntil && new Date(ov.temporaryUntil).getTime() < Date.now()) {
-      expired = true;
-    }
-
+    const expired = Boolean(ov.temporaryUntil && new Date(ov.temporaryUntil).getTime() < Date.now());
     if (!expired) {
-      // Check class restrictions
-      if (classId && ov.restrictedClasses && ov.restrictedClasses.length > 0 && ov.restrictedClasses !== "all") {
+      if (role !== "Admin" && Array.isArray(ov.restrictedViews) && (ov.restrictedViews.includes(moduleKey) || ov.restrictedViews.includes(checkModKey))) {
+        return false;
+      }
+
+      // Check class restrictions when a specific class is targeted
+      if (classId && Array.isArray(ov.restrictedClasses) && ov.restrictedClasses.length > 0 && ov.restrictedClasses !== "all") {
         if (!ov.restrictedClasses.includes(String(classId))) {
           return false;
         }
       }
 
       // Check specific module custom permission
-      if (ov.customPermissions && ov.customPermissions[moduleKey]) {
-        return ov.customPermissions[moduleKey].includes(permLevel);
+      if (ov.customPermissions && Array.isArray(ov.customPermissions[checkModKey]) && ov.customPermissions[checkModKey].length > 0) {
+        if (ov.customPermissions[checkModKey].includes(permLevel)) return true;
       }
 
-      // Check additional view
-      if (ov.additionalViews && ov.additionalViews.includes(moduleKey)) {
+      // Check additional view delegation
+      if (Array.isArray(ov.additionalViews) && (ov.additionalViews.includes(moduleKey) || ov.additionalViews.includes(checkModKey))) {
         if (["view", "print", "download"].includes(permLevel)) return true;
       }
     }
   }
 
   // Check permissions matrix
-  if (sa.permissionsMatrix && sa.permissionsMatrix[moduleKey] && sa.permissionsMatrix[moduleKey][role]) {
-    return sa.permissionsMatrix[moduleKey][role].includes(permLevel);
+  if (sa.permissionsMatrix && sa.permissionsMatrix[checkModKey] && Array.isArray(sa.permissionsMatrix[checkModKey][role])) {
+    return sa.permissionsMatrix[checkModKey][role].includes(permLevel);
   }
 
+  if (role === "Admin") return true;
   return permLevel === "view";
 }
 
@@ -584,6 +1018,10 @@ function sa_hasPermission(moduleKey, permLevel = "view", classId = null) {
 function renderSuperAdminControlCentre() {
   if (typeof S !== "undefined" && S) window.S = S;
   if (!window.S || !S.superadmin) sa_initSuperAdmin();
+  else {
+    sa_reconcileSuperAdminCatalog();
+    sa_syncRolePermissions();
+  }
   const sa = S.superadmin;
 
   // Header Banner - Quiet, authoritative, institutional
@@ -667,8 +1105,9 @@ function sa_renderTemplatesTab(container) {
     { id: "student_id", name: "Student ID Cards" },
     { id: "employee_id", name: "Employee ID Cards" },
     { id: "admit_card", name: "Examination Admit Cards" },
-    { id: "transfer_cert", name: "Transfer Certificates (TC)" },
+    { id: "character", name: "Character Certificates" },
     { id: "bonafide", name: "Bonafide Certificates" },
+    { id: "transfer_cert", name: "Transfer Certificates (TC)" },
     { id: "fee_receipt", name: "Fee Receipts & Vouchers" },
     { id: "custom_doc", name: "Custom Documents" }
   ];
@@ -723,8 +1162,8 @@ function sa_renderTemplatesTab(container) {
               <p style="font-size: 12px; color: var(--text-muted); margin: 8px 0 12px 0; line-height: 1.4;">${sa_esc(t.description || "Official document template for school operations.")}</p>
 
               <!-- Thumbnail or format preview -->
-              <div style="height: 120px; background: #f1f5f9; border-radius: 6px; border: 1px dashed #cbd5e1; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px;">
-                ${t.fileData ? (t.format === 'PDF' ? `<div style="text-align:center;color:#ef4444;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg><div style="font-size:11px;font-weight:600;margin-top:4px;">Multi-page PDF Document</div></div>` : `<img src="${t.fileData}" style="max-height: 100%; max-width: 100%; object-fit: contain;">`) : `<div style="text-align:center;color:#94a3b8;"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><div style="font-size:11px;margin-top:4px;">Standard SVG Layout Active</div></div>`}
+              <div style="height: 120px; background: var(--bg-subtle-panel); border-radius: 6px; border: 1px dashed var(--border-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px;">
+                ${t.fileData ? (t.format === 'PDF' ? `<div style="text-align:center;color:var(--danger);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg><div style="font-size:11px;font-weight:600;margin-top:4px;">Multi-page PDF Document</div></div>` : `<img src="${t.fileData}" style="max-height: 100%; max-width: 100%; object-fit: contain;">`) : `<div style="text-align:center;color:var(--text-muted);"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><div style="font-size:11px;margin-top:4px;">Standard SVG Layout Active</div></div>`}
               </div>
 
               <div style="font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between;">
@@ -733,13 +1172,13 @@ function sa_renderTemplatesTab(container) {
               </div>
             </div>
 
-            <div style="border-top: 1px solid var(--border-subtle); padding: 10px 16px; background: #fafbfc; display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+            <div style="border-top: 1px solid var(--border-subtle); padding: 10px 16px; background: var(--bg-subtle-panel); display: flex; justify-content: space-between; align-items: center; gap: 6px;">
               <div style="display: flex; gap: 6px;">
                 ${t.status !== 'active' ? `
                   <button class="btn btn-success btn-sm" onclick="sa_activateTemplate('${t.id}')" style="font-size: 11px; height: 26px; padding: 0 8px;">
                     Activate
                   </button>
-                ` : `<span style="font-size: 11px; color: #15803D; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">✓ Active in ERP</span>`}
+                ` : `<span style="font-size: 11px; color: var(--success); font-weight: 600; display: inline-flex; align-items: center; gap: 4px;">✓ Active in ERP</span>`}
                 <button class="btn btn-secondary btn-sm" onclick="sa_previewTemplateModal('${t.id}')" style="font-size: 11px; height: 26px; padding: 0 8px;">
                   Preview
                 </button>
@@ -792,8 +1231,9 @@ function sa_openUploadTemplateModal(replaceTargetId = null) {
               <option value="student_id" ${replaceTpl?.category === 'student_id' ? 'selected' : ''}>Student ID Card</option>
               <option value="employee_id" ${replaceTpl?.category === 'employee_id' ? 'selected' : ''}>Employee ID Card</option>
               <option value="admit_card" ${replaceTpl?.category === 'admit_card' ? 'selected' : ''}>Examination Admit Card</option>
-              <option value="transfer_cert" ${replaceTpl?.category === 'transfer_cert' ? 'selected' : ''}>Transfer Certificate (TC)</option>
+              <option value="character" ${replaceTpl?.category === 'character' ? 'selected' : ''}>Character Certificate</option>
               <option value="bonafide" ${replaceTpl?.category === 'bonafide' ? 'selected' : ''}>Bonafide Certificate</option>
+              <option value="transfer_cert" ${replaceTpl?.category === 'transfer_cert' ? 'selected' : ''}>Transfer Certificate (TC)</option>
               <option value="fee_receipt" ${replaceTpl?.category === 'fee_receipt' ? 'selected' : ''}>Fee Receipt Voucher</option>
               <option value="custom_doc" ${replaceTpl?.category === 'custom_doc' ? 'selected' : ''}>Custom Document</option>
             </select>
@@ -807,11 +1247,11 @@ function sa_openUploadTemplateModal(replaceTargetId = null) {
         <!-- Drag-and-Drop Area -->
         <div>
           <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Template File (PNG, PDF, PSD) *</label>
-          <div id="tpl_drop_zone" style="border: 2px dashed #94a3b8; border-radius: 8px; padding: 24px 16px; text-align: center; background: #f8fafc; cursor: pointer; transition: border-color 0.2s ease;" onclick="document.getElementById('tpl_file_input').click()">
-            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2457A7" stroke-width="1.8" style="margin: 0 auto 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-            <div style="font-size: 13px; font-weight: 600; color: #17365D;">Drag &amp; drop design file here, or click to browse</div>
-            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Supports high-resolution PNG, Vector PDF, and original Photoshop PSD files (up to 25MB)</div>
-            <div id="tpl_file_name_display" style="font-size: 12px; font-weight: 600; color: #15803D; margin-top: 8px; display: none;"></div>
+          <div id="tpl_drop_zone" style="border: 2px dashed var(--border-subtle); border-radius: 8px; padding: 24px 16px; text-align: center; background: var(--bg-subtle-panel); cursor: pointer; transition: border-color 0.2s ease;" onclick="document.getElementById('tpl_file_input').click()">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.8" style="margin: 0 auto 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Drag &amp; drop design file here, or click to browse</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Supports high-resolution PNG, Vector PDF, and original Photoshop PSD files (up to 25MB)</div>
+            <div id="tpl_file_name_display" style="font-size: 12px; font-weight: 600; color: var(--success); margin-top: 8px; display: none;"></div>
           </div>
           <input type="file" id="tpl_file_input" style="display: none;" accept=".png,.jpg,.jpeg,.pdf,.psd" onchange="sa_handleTemplateFileSelected(this)">
         </div>
@@ -989,30 +1429,50 @@ function sa_previewTemplateModal(tplId) {
       previewBodyHtml = rendered || `<img src="${tpl.fileData}" style="max-width: 100%; height: auto; display: block; margin: 0 auto;">`;
     }
   } else {
+    const sampleStaff = (S.stf && S.stf[0]) || { id: 1, name: "L. MAKHAN SINGHA", desig: "HEADMASTER", phone: "6000366839", dob: "1973-02-01" };
+    let liveHtml = "";
+    if (tpl.category === "marksheet" && typeof buildProgressReportHtml === "function") {
+      liveHtml = buildProgressReportHtml(sampleStudent, 1, 1);
+    } else if (tpl.category === "character" && typeof buildCharacterCertificateHtml === "function") {
+      liveHtml = buildCharacterCertificateHtml(sampleStudent, { fromClass: "I", toClass: rom(sampleStudent.cls || "6"), fromYear: "2021", toYear: "2026", conductGrade: "good" });
+    } else if (tpl.category === "bonafide" && typeof buildBonafideCertificateHtml === "function") {
+      liveHtml = buildBonafideCertificateHtml(sampleStudent, { purpose: "scholarship application" });
+    } else if (tpl.category === "transfer_cert" && typeof buildTransferCertificateHtml === "function") {
+      liveHtml = buildTransferCertificateHtml(sampleStudent);
+    } else if (tpl.category === "student_id" && typeof buildStudentIdCardHtml === "function") {
+      liveHtml = buildStudentIdCardHtml(sampleStudent);
+    } else if (tpl.category === "employee_id" && typeof buildEmployeeIdCardHtml === "function") {
+      liveHtml = buildEmployeeIdCardHtml(sampleStaff);
+    } else if (tpl.category === "admit_card" && typeof buildAdmitCardHtml === "function") {
+      liveHtml = buildAdmitCardHtml(sampleStudent);
+    } else {
+      liveHtml = `<div style="padding:40px;">Standard institutional template for ${sa_esc(tpl.name)}</div>`;
+    }
+
     previewBodyHtml = `
-      <div style="padding: 20px; text-align: center;">
-        <div style="font-size: 13px; font-weight: 600; color: #17365D; margin-bottom: 12px;">Official SVG Vector Engine Live Preview</div>
-        <div style="background: #ffffff; padding: 20px; display: inline-block; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,0.06);">
-          ${tpl.category === 'marksheet' ? buildProgressReportHtml(sampleStudent) : (tpl.category === 'student_id' ? buildStudentIdCardHtml(sampleStudent) : `<div style="padding:40px;">Standard institutional template for ${tpl.name}</div>`)}
+      <div style="padding: 12px; text-align: center;">
+        <div style="font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 12px;">Official Institutional Document Live Preview</div>
+        <div class="ies-doc-preview-wrap" id="saTplLivePreviewWrap">
+          ${liveHtml}
         </div>
       </div>
     `;
   }
 
   showModal(`
-    <div class="modal-card" style="max-width: 820px; border: 1px solid var(--border-subtle);">
+    <div class="modal-card modal-xl" style="border: 1px solid var(--border-subtle);">
       <div class="modal-header" style="border-bottom: 1px solid var(--border-subtle); padding: 14px 20px;">
         <div class="modal-title" style="font-size: 15px; font-weight: 600; color: var(--text-main);">
           Template Preview &middot; ${sa_esc(tpl.name)} (${tpl.format})
         </div>
         <button class="modal-close" onclick="closeModal()">&times;</button>
       </div>
-      <div class="modal-body" style="padding: 16px; background: #eef2f8; max-height: 70vh; overflow-y: auto;">
+      <div class="modal-body" id="saTplPreviewModalBody" style="padding: 16px; background: #cbd5e1; max-height: 75vh; overflow: auto;">
         ${previewBodyHtml}
       </div>
       <div class="modal-footer" style="border-top: 1px solid var(--border-subtle); padding: 12px 20px; display: flex; justify-content: space-between;">
         <button class="btn btn-secondary" onclick="closeModal()">Close</button>
-        <button class="btn btn-primary" onclick="printElementHtml(document.querySelector('.modal-body').innerHTML, '${sa_esc(tpl.name)}')">
+        <button class="btn btn-primary" onclick="printElementHtml((document.getElementById('saTplLivePreviewWrap') || document.getElementById('saTplPreviewModalBody')).innerHTML, '${sa_esc(tpl.name)}')">
           Test Print Output
         </button>
       </div>
@@ -1217,6 +1677,14 @@ function sa_saveNewUserAccount() {
   accounts.push(newAccount);
   sa_logSecurityAction("USER_ACCOUNT_CREATED", `User: ${uname} (${name})`, "None", `Role: ${role}`, `Account created under ${dept}.`);
   sa_save();
+  try {
+    fetch("api/auth.php?action=sync_account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(newAccount)
+    }).catch(() => {});
+  } catch (e) {}
   closeModal();
   sa_renderActiveTab();
   showToast(`Account "${uname}" created successfully with role: ${role}!`, "success");
@@ -1228,6 +1696,20 @@ function sa_openEditRoleModal(roleId) {
   const sa = S.superadmin;
   const role = sa.roles[roleId];
   if (!role) return;
+
+  const landingOptions = [
+    { id: "dash", label: "Dashboard Overview (dash)" },
+    { id: "stu", label: "Student Directory (stu)" },
+    { id: "adm", label: "Admissions Hub (adm)" },
+    { id: "att", label: "Daily Attendance (att)" },
+    { id: "fee", label: "Fee Counter (fee)" },
+    { id: "exm", label: "Examinations & Marks (exm)" },
+    { id: "prc", label: "Print Centre (prc)" },
+    { id: "proxy", label: "Proxy Classes & Extra Pay (proxy)" },
+    { id: "thome", label: "Teacher Workspace (thome)" },
+    { id: "shome", label: "Student Portal (shome)" },
+    { id: "superadmin", label: "Super Admin Centre (superadmin)" }
+  ];
 
   const modalHtml = `
     <div class="modal-card" style="max-width: 580px; border: 1px solid var(--border-subtle);">
@@ -1266,13 +1748,7 @@ function sa_openEditRoleModal(roleId) {
         <div>
           <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Default Landing Module</label>
           <select id="sa_edit_role_default_view" class="form-control" style="font-size: 12px; height: 32px;">
-            <option value="dash" ${role.defaultView === 'dash' ? 'selected' : ''}>Dashboard Overview (dash)</option>
-            <option value="stu" ${role.defaultView === 'stu' ? 'selected' : ''}>Student Directory (stu)</option>
-            <option value="fee" ${role.defaultView === 'fee' ? 'selected' : ''}>Fee Counter (fee)</option>
-            <option value="exm" ${role.defaultView === 'exm' ? 'selected' : ''}>Examinations (exm)</option>
-            <option value="thome" ${role.defaultView === 'thome' ? 'selected' : ''}>Teacher Workspace (thome)</option>
-            <option value="shome" ${role.defaultView === 'shome' ? 'selected' : ''}>Student Portal (shome)</option>
-            <option value="superadmin" ${role.defaultView === 'superadmin' ? 'selected' : ''}>Super Admin Centre (superadmin)</option>
+            ${landingOptions.map(opt => `<option value="${opt.id}" ${role.defaultView === opt.id ? 'selected' : ''}>${sa_esc(opt.label)}</option>`).join("")}
           </select>
         </div>
       </div>
@@ -1299,17 +1775,13 @@ function sa_saveEditRole(roleId) {
   role.desc = document.getElementById("sa_edit_role_desc")?.value.trim() || role.desc;
   role.defaultView = document.getElementById("sa_edit_role_default_view")?.value || role.defaultView;
 
-  // Also update in ROLE_PERMISSIONS if present
-  if (ROLE_PERMISSIONS[roleId]) {
-    ROLE_PERMISSIONS[roleId].name = role.name;
-    ROLE_PERMISSIONS[roleId].defaultView = role.defaultView;
-    ROLE_PERMISSIONS[roleId].desc = role.desc;
-  }
-
+  sa_syncRolePermissions();
   sa_logSecurityAction("ROLE_MODIFIED", `Role: ${role.name}`, oldName, role.name, `Updated name, department, status (${role.status}) and default view.`);
   sa_save();
   closeModal();
   sa_renderActiveTab();
+  if (typeof sa_renderQuickRoleChips === "function") sa_renderQuickRoleChips();
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
   showToast(`Role "${role.name}" updated successfully!`, "success");
 }
 
@@ -1344,9 +1816,12 @@ function sa_deleteRoleSafe(roleId) {
       });
     }
 
+    sa_syncRolePermissions();
     sa_logSecurityAction("ROLE_DELETED", `Role: ${role.name}`, roleId, "Deleted", `Role removed from system.`);
     sa_save();
     sa_renderActiveTab();
+    if (typeof sa_renderQuickRoleChips === "function") sa_renderQuickRoleChips();
+    if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
     showToast(`Role "${sa_esc(role.name)}" removed from the system.`, "info");
   });
 }
@@ -1508,9 +1983,10 @@ function sa_renderOverviewTab(container) {
       <!-- System-Wide Broadcast Announcement Input -->
       <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border-subtle);">
         <label style="font-weight: 500; font-size: 12px; margin-bottom: 6px; display: block; color: var(--text-main);">Broadcast announcement banner</label>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="sa_broadcast_input" class="form-control" placeholder="Announcement message displayed across user dashboards..." value="${sa.globalSettings && sa.globalSettings.systemAnnouncements && sa.globalSettings.systemAnnouncements[0] ? sa_esc(sa.globalSettings.systemAnnouncements[0].text) : ''}" style="flex: 1; font-size: 13px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <input type="text" id="sa_broadcast_input" class="form-control" placeholder="Announcement message displayed across user dashboards..." value="${sa.globalSettings && sa.globalSettings.systemAnnouncements && sa.globalSettings.systemAnnouncements[0] && sa.globalSettings.systemAnnouncements[0].active !== false ? sa_esc(sa.globalSettings.systemAnnouncements[0].text) : ''}" style="flex: 1; min-width: 240px; font-size: 13px;">
           <button class="btn btn-primary btn-sm" onclick="sa_publishAnnouncement()" style="font-weight: 500; font-size: 12px; padding: 0 16px;">Publish</button>
+          <button class="btn btn-secondary btn-sm" onclick="sa_clearAnnouncement()" style="font-weight: 500; font-size: 12px; padding: 0 12px;">Clear Banner</button>
         </div>
       </div>
     </div>
@@ -1582,28 +2058,33 @@ function sa_renderOverviewTab(container) {
 function sa_renderUsersTab(container) {
   if (typeof S !== "undefined" && S) window.S = S;
   const sa = S.superadmin;
-  
-  const staffList = (S.stf || []).map(st => ({
-    id: st.id,
-    name: st.name,
-    role: st.role || "Teacher",
-    dept: st.dept || "Academics",
-    phone: st.phone || "9876543210",
-    status: (sa.userOverrides && sa.userOverrides[st.id] && sa.userOverrides[st.id].isLocked) ? "locked" : "active",
-    overrides: (sa.userOverrides && sa.userOverrides[st.id]) || null
-  }));
+  const nowMs = Date.now();
+  const customFeatures = Array.isArray(sa.customFeatures) ? sa.customFeatures : [];
 
   const systemAccounts = typeof sa_getSystemAccounts === 'function' ? sa_getSystemAccounts() : [];
-  const allUsers = systemAccounts.map(acc => ({
-    id: acc.id,
-    name: acc.name,
-    username: acc.username,
-    role: acc.role,
-    dept: acc.dept || "School Workspace",
-    phone: acc.phone || "9862000000",
-    status: acc.status || ((sa.userOverrides && sa.userOverrides[acc.id] && sa.userOverrides[acc.id].isLocked) ? "locked" : "active"),
-    overrides: (sa.userOverrides && sa.userOverrides[acc.id]) || null
-  }));
+  const allUsers = systemAccounts.map(acc => {
+    const ov = sa_resolveUserOverride(sa, acc.id, acc.role);
+    const rel = sa_getRelatedUserIdsAndKeys(acc.id);
+    const matchedCustom = customFeatures.filter(cf => {
+      if (cf.status !== "active") return false;
+      if (cf.expiresAt && new Date(cf.expiresAt + "T23:59:59").getTime() < nowMs) return false;
+      const byRole = Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes(acc.role);
+      const byUser = Array.isArray(cf.assignedUsers) && cf.assignedUsers.some(uid => rel.relatedIds.has(Number(uid)));
+      return byRole || byUser;
+    });
+    const isLocked = Boolean((ov && ov.isLocked) || acc.status === "locked" || acc.status === "disabled" || acc.status === "suspended");
+    return {
+      id: acc.id,
+      name: acc.name,
+      username: acc.username || "",
+      role: acc.role,
+      dept: acc.dept || "School Workspace",
+      phone: acc.phone || "9862000000",
+      status: isLocked ? "locked" : "active",
+      overrides: ov,
+      matchedCustom: matchedCustom
+    };
+  });
 
   let filtered = allUsers.filter(u => {
     if (sa_userRoleFilter !== "all" && u.role !== sa_userRoleFilter) return false;
@@ -1611,11 +2092,23 @@ function sa_renderUsersTab(container) {
     if (sa_userStatusFilter !== "all") {
       if (sa_userStatusFilter === "locked" && u.status !== "locked") return false;
       if (sa_userStatusFilter === "active" && u.status !== "active") return false;
-      if (sa_userStatusFilter === "has_overrides" && (!u.overrides || !u.overrides.additionalFeatures || u.overrides.additionalFeatures.length === 0)) return false;
+      const hasOv = Boolean(
+        (u.overrides && (
+          (u.overrides.additionalFeatures && u.overrides.additionalFeatures.length > 0) ||
+          (u.overrides.additionalViews && u.overrides.additionalViews.length > 0) ||
+          (u.overrides.restrictedViews && u.overrides.restrictedViews.length > 0)
+        )) ||
+        u.matchedCustom.length > 0
+      );
+      if (sa_userStatusFilter === "has_overrides" && !hasOv) return false;
     }
     if (sa_userSearchQ) {
       const q = sa_userSearchQ.toLowerCase();
-      return u.name.toLowerCase().includes(q) || u.role.toLowerCase().includes(q) || u.phone.includes(q);
+      return u.name.toLowerCase().includes(q) ||
+        u.username.toLowerCase().includes(q) ||
+        String(u.id).includes(q) ||
+        u.role.toLowerCase().includes(q) ||
+        u.phone.toLowerCase().includes(q);
     }
     return true;
   });
@@ -1627,7 +2120,7 @@ function sa_renderUsersTab(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 14px; font-weight: 600; margin: 0; color: var(--text-main);">User Access Directory</h2>
-          <small style="color: var(--text-muted); font-size: 12px;">Individual user permission overrides, class restrictions and access expiration</small>
+          <small style="color: var(--text-muted); font-size: 12px;">Individual user permission overrides, module blocks, class restrictions and access expiration</small>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-primary btn-sm" onclick="sa_openCreateUserModal()" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;">
@@ -1642,7 +2135,7 @@ function sa_renderUsersTab(container) {
 
       <!-- Filters Bar: 4px grid -->
       <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 16px;">
-        <input type="text" class="form-control" placeholder="Search by name, ID or phone..." value="${sa_esc(sa_userSearchQ)}" oninput="sa_userSearchQ = this.value; sa_renderUsersTab(document.getElementById('sa_tab_content'));" style="font-size: 12px; height: 32px;">
+        <input type="text" class="form-control" placeholder="Search by name, @username, ID or phone..." value="${sa_esc(sa_userSearchQ)}" oninput="sa_userSearchQ = this.value; sa_renderUsersTab(document.getElementById('sa_tab_content'));" style="font-size: 12px; height: 32px;">
         <select class="form-control" onchange="sa_userRoleFilter = this.value; sa_renderUsersTab(document.getElementById('sa_tab_content'));" style="font-size: 12px; height: 32px;">
           <option value="all">All roles</option>
           ${rolesList.map(r => `<option value="${r}" ${sa_userRoleFilter === r ? 'selected' : ''}>${r}</option>`).join("")}
@@ -1659,7 +2152,7 @@ function sa_renderUsersTab(container) {
           <option value="all">All accounts</option>
           <option value="active" ${sa_userStatusFilter === "active" ? 'selected' : ''}>Active only</option>
           <option value="locked" ${sa_userStatusFilter === "locked" ? 'selected' : ''}>Locked only</option>
-          <option value="has_overrides" ${sa_userStatusFilter === "has_overrides" ? 'selected' : ''}>With assigned features</option>
+          <option value="has_overrides" ${sa_userStatusFilter === "has_overrides" ? 'selected' : ''}>With extra / blocked access</option>
         </select>
       </div>
 
@@ -1671,28 +2164,35 @@ function sa_renderUsersTab(container) {
               <th style="padding: 10px 8px;">User</th>
               <th style="padding: 10px 8px;">Role</th>
               <th style="padding: 10px 8px;">Department</th>
-              <th style="padding: 10px 8px;">Assigned additional features</th>
+              <th style="padding: 10px 8px;">Assigned / Blocked Access</th>
               <th style="padding: 10px 8px;">Status</th>
               <th style="padding: 10px 8px; text-align: right;">Actions</th>
             </tr>
           </thead>
           <tbody>
             ${filtered.map(u => {
-              const extraFeats = u.overrides && u.overrides.additionalFeatures ? u.overrides.additionalFeatures : [];
+              const extraFeats = u.overrides && Array.isArray(u.overrides.additionalFeatures) ? u.overrides.additionalFeatures : [];
+              const extraViews = u.overrides && Array.isArray(u.overrides.additionalViews) ? u.overrides.additionalViews : [];
+              const restrictedViews = u.overrides && Array.isArray(u.overrides.restrictedViews) ? u.overrides.restrictedViews : [];
               const isLocked = u.status === "locked";
+              const hasAnyOverride = extraFeats.length > 0 || extraViews.length > 0 || restrictedViews.length > 0 || u.matchedCustom.length > 0;
               return `
                 <tr style="border-bottom: 1px solid var(--border-subtle);">
                   <td style="padding: 10px 8px;">
                     <div style="font-weight: 500; color: var(--text-main); font-size: 13px;">${sa_esc(u.name)}</div>
-                    <small style="color: var(--text-muted); font-variant-numeric: tabular-nums;">ID: ${u.id} &middot; ${sa_esc(u.phone)}</small>
+                    <small style="color: var(--text-muted); font-variant-numeric: tabular-nums;">@${sa_esc(u.username || String(u.id))} &middot; ID: ${u.id} &middot; ${sa_esc(u.phone)}</small>
                   </td>
                   <td style="padding: 10px 8px;">
                     <span class="badge ${u.role === 'Admin' || u.role === 'SuperAdmin' ? 'badge-primary' : 'badge-secondary'}" style="font-size: 11px; font-weight: 400;">${sa_esc(u.role)}</span>
                   </td>
                   <td style="padding: 10px 8px; color: var(--text-muted);">${sa_esc(u.dept)}</td>
                   <td style="padding: 10px 8px;">
-                    ${extraFeats.length > 0 ? extraFeats.map(f => `<span class="badge badge-secondary" style="font-size: 10px; margin-right: 4px; display: inline-block; border: 1px solid var(--border-subtle);">${sa_esc(f)}</span>`).join("") : `<span style="color: var(--text-muted); font-size: 11px;">Default</span>`}
-                    ${u.overrides && u.overrides.restrictedClasses && u.overrides.restrictedClasses.length > 0 ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Classes: ${u.overrides.restrictedClasses.join(", ")}</div>` : ""}
+                    ${!hasAnyOverride ? `<span style="color: var(--text-muted); font-size: 11px;">Default</span>` : ""}
+                    ${extraFeats.map(f => `<span class="badge badge-secondary" style="font-size: 10px; margin-right: 4px; margin-bottom: 2px; display: inline-block; border: 1px solid var(--border-subtle);">${sa_esc(f)}</span>`).join("")}
+                    ${extraViews.map(v => `<span class="badge badge-info" style="font-size: 10px; margin-right: 4px; margin-bottom: 2px; display: inline-block;">+${sa_esc(v)}</span>`).join("")}
+                    ${u.matchedCustom.map(cf => `<span class="badge badge-primary" style="font-size: 10px; margin-right: 4px; margin-bottom: 2px; display: inline-block;">Custom: ${sa_esc(cf.name)}</span>`).join("")}
+                    ${restrictedViews.length > 0 ? `<span class="badge badge-danger" style="font-size: 10px; margin-right: 4px; margin-bottom: 2px; display: inline-block;">Blocked: ${restrictedViews.map(v => sa_esc(v)).join(", ")}</span>` : ""}
+                    ${u.overrides && Array.isArray(u.overrides.restrictedClasses) && u.overrides.restrictedClasses.length > 0 ? `<div style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">Classes: ${u.overrides.restrictedClasses.join(", ")}</div>` : ""}
                   </td>
                   <td style="padding: 10px 8px;">
                     ${isLocked ? `<span class="badge badge-danger" style="font-size: 10px;">Locked</span>` : `<span class="badge badge-success" style="font-size: 10px;">Active</span>`}
@@ -1728,7 +2228,7 @@ function sa_renderRolesTab(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 14px; font-weight: 600; margin: 0; color: var(--text-main);">Role Catalog and Scopes</h2>
-          <small style="color: var(--text-muted); font-size: 12px;">11 system default roles and custom institutional definitions</small>
+          <small style="color: var(--text-muted); font-size: 12px;">${roles.length} configured institutional &amp; custom roles</small>
         </div>
         <button class="btn btn-primary btn-sm" onclick="sa_openCreateRoleModal()" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 12px;">
           Create custom role
@@ -1788,6 +2288,7 @@ function sa_renderMatrixTab(container) {
   const sa = S.superadmin;
   const roles = Object.values(sa.roles || {});
   const activeRole = sa.roles?.[sa_matrixFilterRole] || roles[0];
+  if (activeRole) sa_matrixFilterRole = activeRole.id;
   const modules = sa.modules || [];
   
   const categories = ["all", "Academic Management", "Administration", "Finance", "Communication", "System Management"];
@@ -1797,13 +2298,14 @@ function sa_renderMatrixTab(container) {
   if (sa_matrixFilterCat !== "all") {
     filteredMods = modules.filter(m => m.cat === sa_matrixFilterCat);
   }
+  const isExecutiveFull = activeRole && (activeRole.id === "SuperAdmin" || activeRole.id === "Admin");
 
   container.innerHTML = `
     <div class="card" style="padding: 20px; border: 1px solid var(--border-subtle);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 14px; font-weight: 600; margin: 0; color: var(--text-main);">Permission Matrix</h2>
-          <small style="color: var(--text-muted); font-size: 12px;">Granular 10-level access configuration across all modules</small>
+          <small style="color: var(--text-muted); font-size: 12px;">Granular 10-level access configuration across all modules for Principal, Teacher, Data Operator, Accounts and custom roles</small>
         </div>
         <button class="btn btn-primary btn-sm" onclick="sa_saveMatrixChanges()" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 16px;">
           Save matrix changes
@@ -1811,12 +2313,12 @@ function sa_renderMatrixTab(container) {
       </div>
 
       <!-- Matrix Controls -->
-      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-subtle);">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-subtle);">
         <div style="display: flex; align-items: center; gap: 12px;">
           <div>
             <label style="font-size: 11px; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: 2px;">Role:</label>
             <select class="form-control" style="font-size: 12px; height: 30px; font-weight: 500;" onchange="sa_matrixFilterRole = this.value; sa_renderMatrixTab(document.getElementById('sa_tab_content'));">
-              ${roles.map(r => `<option value="${r.id}" ${r.id === activeRole.id ? 'selected' : ''}>${sa_esc(r.name)}</option>`).join("")}
+              ${roles.map(r => `<option value="${r.id}" ${activeRole && r.id === activeRole.id ? 'selected' : ''}>${sa_esc(r.name)}</option>`).join("")}
             </select>
           </div>
           <div>
@@ -1837,6 +2339,12 @@ function sa_renderMatrixTab(container) {
         </div>
       </div>
 
+      ${isExecutiveFull ? `
+        <div style="margin-bottom: 12px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-subtle-panel); font-size: 12px; color: var(--text-main);">
+          <b>${sa_esc(activeRole.name)}</b> holds full administrative &amp; Super Admin Control Centre authority. Select <b>Principal</b>, <b>Teacher</b>, <b>Data Operator</b>, <b>Accounts</b>, or a custom role above to customize or restrict their access.
+        </div>
+      ` : ""}
+
       <!-- Matrix Table -->
       <div style="overflow-x: auto;">
         <table class="table" style="width: 100%; border-collapse: collapse; font-size: 12px;" id="sa_matrix_table">
@@ -1849,7 +2357,7 @@ function sa_renderMatrixTab(container) {
           </thead>
           <tbody>
             ${filteredMods.map(m => {
-              const currentPerms = (sa.permissionsMatrix?.[m.id]?.[activeRole.id]) || [];
+              const currentPerms = (activeRole && sa.permissionsMatrix?.[m.id]?.[activeRole.id]) || [];
               return `
                 <tr style="border-bottom: 1px solid var(--border-subtle); text-align: center;" data-module="${m.id}">
                   <td style="padding: 8px; text-align: left;">
@@ -1878,14 +2386,21 @@ function sa_renderMatrixTab(container) {
 function sa_renderFeaturesTab(container) {
   if (typeof S !== "undefined" && S) window.S = S;
   const sa = S.superadmin;
-  const overrides = Object.values(sa.userOverrides || {});
+  const overrides = Object.values(sa.userOverrides || {}).filter(ov =>
+    ov && (
+      (ov.additionalFeatures && ov.additionalFeatures.length > 0) ||
+      (ov.additionalViews && ov.additionalViews.length > 0) ||
+      (ov.restrictedViews && ov.restrictedViews.length > 0) ||
+      ov.isLocked
+    )
+  );
 
   container.innerHTML = `
     <div class="card" style="padding: 20px; border: 1px solid var(--border-subtle);">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 14px; font-weight: 600; margin: 0; color: var(--text-main);">Feature Assignment Centre</h2>
-          <small style="color: var(--text-muted); font-size: 12px;">Delegate features to individual faculty or classes without role modification</small>
+          <small style="color: var(--text-muted); font-size: 12px;">Delegate or restrict modules for individual faculty or classes without role modification</small>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-primary btn-sm" onclick="sa_openCreateUserModal()" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;">
@@ -1903,8 +2418,8 @@ function sa_renderFeaturesTab(container) {
           <thead>
             <tr style="border-bottom: 1px solid var(--border-subtle); text-align: left; color: var(--text-muted); font-size: 11px; font-weight: 500;">
               <th style="padding: 10px 8px;">User</th>
-              <th style="padding: 10px 8px;">Assigned features</th>
-              <th style="padding: 10px 8px;">Unlocked modules</th>
+              <th style="padding: 10px 8px;">Assigned / Blocked Features</th>
+              <th style="padding: 10px 8px;">Unlocked / Blocked Modules</th>
               <th style="padding: 10px 8px;">Class scope</th>
               <th style="padding: 10px 8px;">Expiration</th>
               <th style="padding: 10px 8px; text-align: right;">Actions</th>
@@ -1912,7 +2427,7 @@ function sa_renderFeaturesTab(container) {
           </thead>
           <tbody>
             ${overrides.length === 0 ? `
-              <tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);">No additional features assigned. Use "Assign feature" above to delegate access.</td></tr>
+              <tr><td colspan="6" style="padding: 20px; text-align: center; color: var(--text-muted);">No individual overrides or extra features assigned. Use "Assign feature" above or User Access &rarr; Manage.</td></tr>
             ` : overrides.map(ov => `
               <tr style="border-bottom: 1px solid var(--border-subtle);">
                 <td style="padding: 10px 8px;">
@@ -1921,9 +2436,13 @@ function sa_renderFeaturesTab(container) {
                 </td>
                 <td style="padding: 10px 8px;">
                   ${(ov.additionalFeatures || []).map(f => `<span class="badge badge-secondary" style="font-size: 11px; margin-right: 4px; display: inline-block; border: 1px solid var(--border-subtle);">${sa_esc(f)}</span>`).join("")}
+                  ${ov.isLocked ? `<span class="badge badge-danger" style="font-size: 10px;">Account Locked</span>` : ""}
+                  ${(!ov.additionalFeatures || ov.additionalFeatures.length === 0) && !ov.isLocked ? `<span style="color: var(--text-muted); font-size: 11px;">Module override</span>` : ""}
                 </td>
                 <td style="padding: 10px 8px; font-family: monospace; font-size: 11px; color: var(--text-main);">
-                  ${(ov.additionalViews || []).join(", ") || "None"}
+                  ${(ov.additionalViews && ov.additionalViews.length > 0) ? `<div>+ ${ov.additionalViews.map(v => sa_esc(v)).join(", ")}</div>` : ""}
+                  ${(ov.restrictedViews && ov.restrictedViews.length > 0) ? `<div style="color: var(--danger);">Blocked: ${ov.restrictedViews.map(v => sa_esc(v)).join(", ")}</div>` : ""}
+                  ${(!ov.additionalViews || ov.additionalViews.length === 0) && (!ov.restrictedViews || ov.restrictedViews.length === 0) ? "None" : ""}
                 </td>
                 <td style="padding: 10px 8px;">
                   ${ov.restrictedClasses && ov.restrictedClasses.length > 0 && ov.restrictedClasses !== 'all' ? `<span class="badge badge-secondary" style="font-size: 10px;">Classes: ${ov.restrictedClasses.join(", ")}</span>` : `<span style="color: var(--text-muted); font-size: 11px;">All classes</span>`}
@@ -1962,7 +2481,7 @@ function sa_renderModulesTab(container) {
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 style="font-size: 14px; font-weight: 600; margin: 0; color: var(--text-main);">System Modules</h2>
-          <small style="color: var(--text-muted); font-size: 12px;">Activate, deactivate or restrict access across the 23 ERP modules</small>
+          <small style="color: var(--text-muted); font-size: 12px;">Activate, deactivate or restrict access across the ${modules.length} ERP modules</small>
         </div>
         <span class="badge badge-secondary" style="font-size: 11px;">${modules.length} total modules</span>
       </div>
@@ -2071,6 +2590,9 @@ function sa_renderCustomBuilderTab(container) {
                   <span class="badge ${cf.status === 'active' ? 'badge-secondary' : 'badge-danger'}" style="font-size: 10px;">${cf.status === 'active' ? 'Active' : 'Disabled'}</span>
                 </td>
                 <td style="padding: 10px 8px; text-align: right; white-space: nowrap;">
+                  <button class="btn ${cf.status === 'active' ? 'btn-outline' : 'btn-success'} btn-sm" onclick="sa_toggleCustomFeatureStatus('${cf.id}')" style="font-size: 11px; padding: 2px 8px; height: 26px; margin-right: 4px;">
+                    ${cf.status === 'active' ? 'Disable' : 'Enable'}
+                  </button>
                   <button class="btn btn-secondary btn-sm" onclick="sa_openCustomFeatureModal('${cf.id}')" style="font-size: 11px; padding: 2px 8px; height: 26px; margin-right: 4px;">
                     Edit
                   </button>
@@ -2430,18 +2952,28 @@ function sa_openIndividualPermissionModal(userId) {
   if (typeof S !== "undefined" && S) window.S = S;
   if (!window.S || !S.superadmin) sa_initSuperAdmin();
   const sa = S.superadmin;
-  
-  let user = (S.stf || []).find(s => s.id === Number(userId));
-  if (!user && userId === 1) user = { id: 1, name: "System Administrator", role: "Admin", dept: "Administration", phone: "9862000001" };
-  if (!user && (userId === 101 || userId === 102)) user = { id: userId, name: userId === 101 ? "Snehasish Dey" : "Prerona Paul", role: "Student", dept: "Primary Wing", phone: "9862111111" };
-  if (!user) user = { id: userId, name: "Staff Member #" + userId, role: "Teacher", dept: "Academics", phone: "N/A" };
 
-  const ov = (sa.userOverrides && sa.userOverrides[userId]) || {
-    userId: userId,
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const acc = rel.acc || sa_resolveAccount(userId);
+  const staffMatch = (S.stf || []).find(s => Number(s.id) === Number(userId) || (acc && acc.staffId && Number(s.id) === Number(acc.staffId)) || (rel.staffId && Number(s.id) === Number(rel.staffId)));
+  const stuMatch = (S.stu || []).find(s => (acc && acc.studentId && Number(s.id) === Number(acc.studentId)) || Number(userId) === 1000 + Number(s.id));
+  const user = acc
+    ? { id: acc.id, username: acc.username || String(acc.id), name: acc.name, role: acc.role, dept: acc.dept || (staffMatch ? staffMatch.dept : "School Workspace"), phone: acc.phone || "N/A", staffId: acc.staffId || null, studentId: acc.studentId || null }
+    : (staffMatch
+        ? { id: 2000 + Number(staffMatch.id), username: typeof getStaffEmpCode === "function" ? getStaffEmpCode(staffMatch) : ("IES-EMP-" + String(staffMatch.id).padStart(3, "0")), staffId: staffMatch.id, name: staffMatch.name, role: typeof determineStaffRole === "function" ? determineStaffRole(staffMatch) : (staffMatch.role || "Teacher"), dept: staffMatch.dept || "Academics", phone: staffMatch.phone || "N/A" }
+        : (stuMatch
+            ? { id: 1000 + Number(stuMatch.id), username: stuMatch.adm || String(1000 + Number(stuMatch.id)), studentId: stuMatch.id, name: stuMatch.name, role: "Student", dept: "Class " + stuMatch.cls, phone: stuMatch.phone || "N/A" }
+            : { id: Number(userId), username: String(userId), name: "User #" + userId, role: "Teacher", dept: "Academics", phone: "N/A" }));
+
+  const ov = sa_resolveUserOverride(sa, user.id, user.role) || {
+    userId: user.id,
+    staffId: user.staffId || null,
+    studentId: user.studentId || null,
     userName: user.name,
     userRole: user.role,
     additionalViews: [],
     additionalFeatures: [],
+    restrictedViews: [],
     restrictedClasses: [],
     restrictedStudents: "all",
     temporaryUntil: null,
@@ -2451,38 +2983,54 @@ function sa_openIndividualPermissionModal(userId) {
   };
 
   const modules = sa.modules || [];
-  const classes = S.cls || [
-    { id: "1", name: "Class I" },
-    { id: "2", name: "Class II" },
-    { id: "3", name: "Class III" },
-    { id: "4", name: "Class IV" },
-    { id: "5", name: "Class V" }
-  ];
+  const customFeatures = Array.isArray(sa.customFeatures) ? sa.customFeatures : [];
+  const roleAllowed = (sa.roles && sa.roles[user.role] && Array.isArray(sa.roles[user.role].allowedViews))
+    ? sa.roles[user.role].allowedViews
+    : ((window.ROLE_PERMISSIONS && ROLE_PERMISSIONS[user.role] && ROLE_PERMISSIONS[user.role].allowedViews) || []);
+  const isProtectedAdmin = user.role === "Admin" || user.role === "SuperAdmin";
+
+  const clsArr = typeof CLS !== "undefined" ? CLS : ["Nursery", "LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  const classes = clsArr.map(c => ({ id: String(c), name: typeof rom === "function" ? (["Nursery", "LKG", "UKG"].includes(String(c)) ? String(c) : "Class " + rom(c)) : ("Class " + c) }));
 
   const presetFeatures = [
     { name: "Exam Scheduling", mod: "exm", perms: ["view", "create", "edit", "print"] },
     { name: "Marksheet Printing", mod: "exm", perms: ["view", "print", "download"] },
-    { name: "ID Card Generation", mod: "prc", perms: ["view", "create", "print"] },
+    { name: "ID Card Generation", alias: "ID Card Management", mod: "prc", perms: ["view", "create", "print"] },
     { name: "Online Certificate Download", mod: "prc", perms: ["view", "download"] },
-    { name: "Fee Report & Analytics", mod: "rep", perms: ["view", "export"] },
-    { name: "Admission Intake Hub", mod: "adm", perms: ["view", "create", "print"] }
+    { name: "Fee Report & Analytics", alias: "Fee Analytics & Defaulters", mod: "rep", perms: ["view", "export"] },
+    { name: "Admission Intake Hub", alias: "Admission Intake Management", mod: "adm", perms: ["view", "create", "print"] }
   ];
 
+  const hasCustomAssignedForUser = customFeatures.some(cf => Array.isArray(cf.assignedUsers) && cf.assignedUsers.some(uid => rel.relatedIds.has(Number(uid))));
+  const hasAnyExtra = (ov.additionalFeatures && ov.additionalFeatures.length > 0) ||
+    (ov.additionalViews && ov.additionalViews.length > 0) ||
+    (ov.restrictedViews && ov.restrictedViews.length > 0) ||
+    (ov.restrictedClasses && ov.restrictedClasses.length > 0) ||
+    hasCustomAssignedForUser;
+
+  const restrictableMods = modules.filter(m => roleAllowed.includes(m.id) || roleAllowed.includes(m.view));
+
   const modalHtml = `
-    <div class="modal-card" style="max-width: 760px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-subtle);">
+    <div class="modal-card" style="max-width: 780px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-subtle);">
       <div class="modal-header" style="border-bottom: 1px solid var(--border-subtle); padding: 16px 20px;">
         <div>
           <div class="modal-title" style="font-size: 15px; font-weight: 600; color: var(--text-main);">
             Individual Access Control: ${sa_esc(user.name)}
           </div>
-          <small style="color: var(--text-muted); font-size: 12px;">ID: ${user.id} &middot; Role: ${sa_esc(user.role)} &middot; Department: ${sa_esc(user.dept || 'Academics')}</small>
+          <small style="color: var(--text-muted); font-size: 12px;">@${sa_esc(user.username)} &middot; ID: ${user.id} &middot; Role: ${sa_esc(user.role)} &middot; Dept: ${sa_esc(user.dept || 'Academics')}</small>
         </div>
         <button class="modal-close" onclick="closeModal()">&times;</button>
       </div>
 
       <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+        <!-- Role Baseline Summary -->
+        <div style="border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px 14px; background: var(--bg-subtle-panel); font-size: 11.5px; color: var(--text-muted);">
+          <b style="color: var(--text-main);">Role Baseline (${sa_esc(user.role)}):</b>
+          ${roleAllowed.length > 0 ? roleAllowed.map(v => sa_esc(v)).join(", ") : "None"}
+        </div>
+
         <!-- Account Lock Status -->
-        <div style="border: 1px solid var(--border-subtle); border-radius: 6px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="border: 1px solid var(--border-subtle); border-radius: 6px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
           <div>
             <div style="font-weight: 500; font-size: 13px; color: var(--text-main);">Account access state</div>
             <div style="font-size: 11px; color: var(--text-muted);">Temporarily restrict user from logging into the ERP</div>
@@ -2501,7 +3049,7 @@ function sa_openIndividualPermissionModal(userId) {
           <label style="font-weight: 500; font-size: 12px; margin-bottom: 6px; display: block; color: var(--text-main);">Delegate additional features</label>
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px;">
             ${presetFeatures.map(pf => {
-              const checked = (ov.additionalFeatures || []).includes(pf.name);
+              const checked = (ov.additionalFeatures || []).includes(pf.name) || (pf.alias && (ov.additionalFeatures || []).includes(pf.alias));
               return `
                 <label style="border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px; display: flex; align-items: flex-start; gap: 8px; cursor: pointer;">
                   <input type="checkbox" class="sa-u-feature-chk" value="${pf.name}" data-mod="${pf.mod}" ${checked ? 'checked' : ''} style="margin-top: 2px;">
@@ -2517,8 +3065,8 @@ function sa_openIndividualPermissionModal(userId) {
 
         <!-- Additional Modules Allowed -->
         <div>
-          <label style="font-weight: 500; font-size: 12px; margin-bottom: 6px; display: block; color: var(--text-main);">Unlocked modules</label>
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px;">
+          <label style="font-weight: 500; font-size: 12px; margin-bottom: 6px; display: block; color: var(--text-main);">Unlocked extra modules (uncheck to stop extra access)</label>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px;">
             ${modules.map(m => {
               const checked = (ov.additionalViews || []).includes(m.id) || (ov.additionalViews || []).includes(m.view);
               return `
@@ -2530,6 +3078,56 @@ function sa_openIndividualPermissionModal(userId) {
             }).join("")}
           </div>
         </div>
+
+        <!-- Custom Features Affecting This User -->
+        ${customFeatures.length > 0 ? `
+          <div>
+            <label style="font-weight: 500; font-size: 12px; margin-bottom: 6px; display: block; color: var(--text-main);">Custom features affecting this user (uncheck to remove)</label>
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              ${customFeatures.map(cf => {
+                const userAssigned = Array.isArray(cf.assignedUsers) && cf.assignedUsers.some(uid => rel.relatedIds.has(Number(uid)));
+                const roleAssigned = Array.isArray(cf.assignedRoles) && cf.assignedRoles.includes(user.role);
+                return `
+                  <div style="border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div>
+                      <div style="font-weight: 500; font-size: 12px; color: var(--text-main);">${sa_esc(cf.name)} <span class="badge ${cf.status === 'active' ? 'badge-secondary' : 'badge-danger'}" style="font-size: 9px; margin-left: 4px;">${sa_esc(cf.status)}</span></div>
+                      <small style="color: var(--text-muted); font-size: 10.5px;">Target: ${sa_esc(cf.targetView)}</small>
+                    </div>
+                    <div style="display: flex; gap: 12px; align-items: center; font-size: 11.5px;">
+                      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; margin: 0;">
+                        <input type="checkbox" class="sa-u-cf-user-chk" value="${sa_esc(cf.id)}" ${userAssigned ? 'checked' : ''}>
+                        <span>This user</span>
+                      </label>
+                      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; margin: 0;">
+                        <input type="checkbox" class="sa-u-cf-role-chk" value="${sa_esc(cf.id)}" data-role="${sa_esc(user.role)}" ${roleAssigned ? 'checked' : ''}>
+                        <span>${sa_esc(user.role)} role</span>
+                      </label>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        <!-- Restrict / Stop Role Modules for This User -->
+        ${(!isProtectedAdmin && restrictableMods.length > 0) ? `
+          <div>
+            <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Restrict / stop role modules for this user</label>
+            <small style="color: var(--text-muted); display: block; margin-bottom: 6px; font-size: 11px;">Checked modules below are blocked for this specific user even if enabled for their role</small>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px;">
+              ${restrictableMods.map(m => {
+                const blocked = Array.isArray(ov.restrictedViews) && (ov.restrictedViews.includes(m.id) || ov.restrictedViews.includes(m.view));
+                return `
+                  <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; color: var(--text-main);">
+                    <input type="checkbox" class="sa-u-restrict-chk" value="${m.id}" ${blocked ? 'checked' : ''}>
+                    <span>Block: ${sa_esc(m.name)}</span>
+                  </label>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
 
         <!-- Class Restrictions -->
         <div>
@@ -2559,17 +3157,28 @@ function sa_openIndividualPermissionModal(userId) {
         </div>
       </div>
 
-      <div class="modal-footer" style="border-top: 1px solid var(--border-subtle); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center;">
-        <button class="btn btn-secondary" onclick="closeModal()" style="font-size: 12px; height: 32px;">Cancel</button>
-        <button class="btn btn-primary" onclick="sa_saveIndividualPermissions(${userId})" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 16px;">
+      <div class="modal-footer" style="border-top: 1px solid var(--border-subtle); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary" onclick="closeModal()" style="font-size: 12px; height: 32px;">Cancel</button>
+          ${hasAnyExtra ? `
+            <button class="btn btn-danger" onclick="closeModal(); sa_revokeFeatureAssignment(${user.id});" style="font-size: 12px; height: 32px;">
+              Revoke All Extra
+            </button>
+          ` : ""}
+        </div>
+        <button class="btn btn-primary" onclick="sa_saveIndividualPermissions(${user.id})" style="font-weight: 500; font-size: 12px; height: 32px; padding: 0 16px;">
           Save access overrides
         </button>
       </div>
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_saveIndividualPermissions(userId) {
@@ -2580,14 +3189,47 @@ function sa_saveIndividualPermissions(userId) {
   const isLocked = document.getElementById("sa_u_locked")?.checked || false;
   const lockReason = document.getElementById("sa_u_lock_reason")?.value || "";
 
+  const existingOv = sa_resolveUserOverride(sa, userId);
   const features = [];
-  document.querySelectorAll(".sa-u-feature-chk:checked").forEach(cb => features.push(cb.value));
+  const customPerms = Object.assign({}, (existingOv && existingOv.customPermissions) || {});
+  const presetPermMap = {
+    "Exam Scheduling": ["view", "create", "edit", "print"],
+    "Marksheet Printing": ["view", "print", "download"],
+    "ID Card Generation": ["view", "create", "print"],
+    "ID Card Management": ["view", "create", "print"],
+    "Online Certificate Download": ["view", "download"],
+    "Fee Report & Analytics": ["view", "export"],
+    "Fee Analytics & Defaulters": ["view", "export"],
+    "Admission Intake Management": ["view", "create", "print"],
+    "Admission Intake Hub": ["view", "create", "print"]
+  };
+  document.querySelectorAll(".sa-u-feature-chk:checked").forEach(cb => {
+    features.push(cb.value);
+    const mod = cb.dataset.mod;
+    if (mod && presetPermMap[cb.value]) {
+      customPerms[mod] = Array.from(new Set([...(customPerms[mod] || []), ...presetPermMap[cb.value]]));
+    }
+  });
+
+  const restrictedViews = [];
+  document.querySelectorAll(".sa-u-restrict-chk:checked").forEach(cb => {
+    if (!restrictedViews.includes(cb.value)) restrictedViews.push(cb.value);
+  });
 
   const views = [];
-  document.querySelectorAll(".sa-u-view-chk:checked").forEach(cb => views.push(cb.value));
+  document.querySelectorAll(".sa-u-view-chk:checked").forEach(cb => {
+    if (!restrictedViews.includes(cb.value) && !views.includes(cb.value)) views.push(cb.value);
+  });
   document.querySelectorAll(".sa-u-feature-chk:checked").forEach(cb => {
     const mod = cb.dataset.mod;
-    if (mod && !views.includes(mod)) views.push(mod);
+    if (mod && !restrictedViews.includes(mod) && !views.includes(mod)) views.push(mod);
+  });
+
+  // Prune customPermissions so unchecked or blocked modules do not retain stale write rights
+  Object.keys(customPerms).forEach(k => {
+    if (!views.includes(k) || restrictedViews.includes(k)) {
+      delete customPerms[k];
+    }
   });
 
   const classes = [];
@@ -2596,38 +3238,92 @@ function sa_saveIndividualPermissions(userId) {
   const expiryVal = document.getElementById("sa_u_expiry")?.value;
   const temporaryUntil = expiryVal ? new Date(expiryVal + "T23:59:59").toISOString() : null;
 
-  let userName = "User #" + userId;
-  let userRole = "Teacher";
-  const st = (S.stf || []).find(s => s.id === Number(userId));
-  if (st) { userName = st.name; userRole = st.role || "Teacher"; }
-  else if (userId === 1) { userName = "System Administrator"; userRole = "Admin"; }
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const acc = rel.acc || sa_resolveAccount(userId);
+  const st = (S.stf || []).find(s => Number(s.id) === Number(userId) || (acc && acc.staffId && Number(s.id) === Number(acc.staffId)) || (rel.staffId && Number(s.id) === Number(rel.staffId)));
+  const userName = acc ? acc.name : (st ? st.name : "User #" + userId);
+  const userRole = acc ? acc.role : (st ? (typeof determineStaffRole === "function" ? determineStaffRole(st) : (st.role || "Teacher")) : "Teacher");
+  const targetKey = acc ? acc.id : (rel.canonicalKey || Number(userId));
 
-  sa.userOverrides[userId] = {
-    userId: Number(userId),
+  // Update customFeatures individual and role assignments cleanly across related IDs
+  if (Array.isArray(sa.customFeatures)) {
+    document.querySelectorAll(".sa-u-cf-user-chk").forEach(cb => {
+      const cf = sa.customFeatures.find(f => f.id === cb.value);
+      if (!cf) return;
+      cf.assignedUsers = Array.isArray(cf.assignedUsers) ? cf.assignedUsers.filter(uid => !rel.relatedIds.has(Number(uid))) : [];
+      if (cb.checked) cf.assignedUsers.push(Number(targetKey));
+    });
+    document.querySelectorAll(".sa-u-cf-role-chk").forEach(cb => {
+      const cf = sa.customFeatures.find(f => f.id === cb.value);
+      const rName = cb.dataset.role || userRole;
+      if (!cf || !rName) return;
+      cf.assignedRoles = Array.isArray(cf.assignedRoles) ? cf.assignedRoles : [];
+      if (cb.checked) {
+        if (!cf.assignedRoles.includes(rName)) cf.assignedRoles.push(rName);
+      } else {
+        cf.assignedRoles = cf.assignedRoles.filter(r => r !== rName);
+      }
+    });
+  }
+
+  // Deduplicate sibling override keys before storing under canonical account ID
+  rel.relatedKeys.forEach(k => {
+    if (String(k) !== String(targetKey) && sa.userOverrides[k]) {
+      delete sa.userOverrides[k];
+    }
+  });
+
+  sa.userOverrides[targetKey] = {
+    userId: Number(targetKey),
+    staffId: (acc && acc.staffId) || (st ? st.id : null),
+    studentId: (acc && acc.studentId) || null,
     userName: userName,
     userRole: userRole,
     additionalViews: views,
     additionalFeatures: features,
+    restrictedViews: restrictedViews,
     restrictedClasses: classes,
     restrictedStudents: "all",
     temporaryUntil: temporaryUntil,
-    customPermissions: sa.userOverrides[userId]?.customPermissions || {},
+    customPermissions: customPerms,
     isLocked: isLocked,
     lockReason: lockReason
   };
 
+  if (acc) {
+    const newStatus = isLocked ? "locked" : "active";
+    acc.status = newStatus;
+    if (Array.isArray(sa.accounts)) {
+      sa.accounts.forEach(a => {
+        if (a && ((acc.staffId && Number(a.staffId) === Number(acc.staffId)) || (acc.studentId && Number(a.studentId) === Number(acc.studentId)))) {
+          a.status = newStatus;
+        }
+      });
+    }
+    try {
+      fetch("api/auth.php?action=sync_account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(acc)
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   sa_logSecurityAction(
     "USER_OVERRIDES_UPDATED",
-    `User: ${userName} (ID ${userId})`,
+    `User: ${userName} (ID ${targetKey})`,
     "Previous overrides",
-    `Features: ${features.join(", ") || 'None'} | Views: ${views.join(", ") || 'None'}`,
-    `Classes: ${classes.join(", ") || 'All'} | Expiry: ${temporaryUntil || 'Permanent'}`
+    `Features: ${features.join(", ") || 'None'} | Views: ${views.join(", ") || 'None'} | Blocked: ${restrictedViews.join(", ") || 'None'}`,
+    `Classes: ${classes.join(", ") || 'All'} | Expiry: ${temporaryUntil || 'Permanent'} | Locked: ${isLocked}`
   );
 
+  sa_syncRolePermissions();
   closeModal();
   sa_save();
   sa_renderActiveTab();
-  if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
   showToast("Individual access permissions saved.", "success");
 }
 
@@ -2636,40 +3332,71 @@ function sa_toggleAccountLock(userId, action) {
   const sa = S.superadmin;
   if (!sa.userOverrides) sa.userOverrides = {};
 
-  const accounts = sa_getSystemAccounts();
-  const acc = accounts.find(a => a.id === userId || a.id === Number(userId));
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const acc = rel.acc || sa_resolveAccount(userId);
   if (acc && (acc.role === "SuperAdmin" || acc.username === "superadmin")) {
     showToast("The Super Administrator account cannot be suspended or locked.", "warning");
     return;
   }
 
-  if (!sa.userOverrides[userId]) {
-    sa.userOverrides[userId] = {
-      userId: Number(userId),
-      userName: acc ? acc.name : ("User #" + userId),
+  const targetKey = acc ? acc.id : (rel.canonicalKey || userId);
+  let ov = sa_resolveUserOverride(sa, targetKey, acc ? acc.role : null);
+  rel.relatedKeys.forEach(k => {
+    if (String(k) !== String(targetKey) && sa.userOverrides[k]) {
+      delete sa.userOverrides[k];
+    }
+  });
+  if (!ov) {
+    sa.userOverrides[targetKey] = {
+      userId: Number(targetKey),
+      staffId: acc ? (acc.staffId || null) : null,
+      studentId: acc ? (acc.studentId || null) : null,
+      userName: acc ? acc.name : ("User #" + targetKey),
       userRole: acc ? acc.role : "Staff",
       additionalViews: [],
       additionalFeatures: [],
+      restrictedViews: [],
       restrictedClasses: [],
       temporaryUntil: null,
+      customPermissions: {},
       isLocked: false,
       lockReason: ""
     };
+    ov = sa.userOverrides[targetKey];
+  } else {
+    ov.userId = Number(targetKey);
+    sa.userOverrides[targetKey] = ov;
   }
 
   const willLock = action !== undefined
     ? action === "locked"
-    : !(sa.userOverrides[userId].isLocked || (acc && acc.status === "locked"));
+    : !(ov.isLocked || (acc && (acc.status === "locked" || acc.status === "disabled")));
 
-  sa.userOverrides[userId].isLocked = willLock;
-  sa.userOverrides[userId].lockReason = willLock ? "Locked by administrator" : "";
+  ov.isLocked = willLock;
+  ov.lockReason = willLock ? "Locked by administrator" : "";
   if (acc) {
-    acc.status = willLock ? "locked" : "active";
+    const newStatus = willLock ? "locked" : "active";
+    acc.status = newStatus;
+    if (Array.isArray(sa.accounts)) {
+      sa.accounts.forEach(a => {
+        if (a && ((acc.staffId && Number(a.staffId) === Number(acc.staffId)) || (acc.studentId && Number(a.studentId) === Number(acc.studentId)))) {
+          a.status = newStatus;
+        }
+      });
+    }
+    try {
+      fetch("api/auth.php?action=sync_account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(acc)
+      }).catch(() => {});
+    } catch (e) {}
   }
 
   sa_logSecurityAction(
     willLock ? "ACCOUNT_LOCKED" : "ACCOUNT_UNLOCKED",
-    acc ? `User: ${acc.username} (${acc.name})` : `User ID ${userId}`,
+    acc ? `User: ${acc.username} (${acc.name})` : `User ID ${targetKey}`,
     willLock ? "Active" : "Locked",
     willLock ? "Locked" : "Active",
     willLock ? "Account temporarily locked" : "Account reactivated"
@@ -2677,7 +3404,7 @@ function sa_toggleAccountLock(userId, action) {
 
   sa_save();
   sa_renderActiveTab();
-  showToast(`${acc ? sa_esc(acc.username) : "User #" + userId} ${willLock ? "locked" : "unlocked"}.`, willLock ? "warning" : "success");
+  showToast(`${acc ? sa_esc(acc.username) : "User #" + targetKey} ${willLock ? "locked" : "unlocked"}.`, willLock ? "warning" : "success");
 }
 
 // --------------------------------------------------------------------------
@@ -2742,8 +3469,12 @@ function sa_openCreateRoleModal(cloneFromId = null) {
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_openCloneRoleModal(roleId) {
@@ -2805,38 +3536,17 @@ function sa_saveCreateRole() {
     `Custom role registered under ${dept}.`
   );
 
+  sa_syncRolePermissions();
   closeModal();
   sa_save();
   sa_renderActiveTab();
+  if (typeof sa_renderQuickRoleChips === "function") sa_renderQuickRoleChips();
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
   showToast(`Custom role "${sa_esc(name)}" created.`, "success");
 }
 
 function sa_deleteCustomRole(roleId) {
-  const sa = S.superadmin;
-  const role = sa.roles[roleId];
-  if (!role || role.isSystem) {
-    showToast("System default roles cannot be deleted.", "warning");
-    return;
-  }
-
-  openConfirmModal({
-    title: "Delete Custom Role",
-    message: `Delete custom role "${role.name}"?`,
-    confirmLabel: "Delete",
-    confirmClass: "btn-danger"
-  }, () => {
-    delete sa.roles[roleId];
-    if (sa.permissionsMatrix) {
-      Object.keys(sa.permissionsMatrix).forEach(m => {
-        delete sa.permissionsMatrix[m][roleId];
-      });
-    }
-
-    sa_logSecurityAction("CUSTOM_ROLE_DELETED", `Role: ${role.name}`, role.code, "Deleted", "Role removed.");
-    sa_save();
-    sa_renderActiveTab();
-    showToast(`Custom role "${sa_esc(role.name)}" deleted.`, "info");
-  });
+  sa_deleteRoleSafe(roleId);
 }
 
 // --------------------------------------------------------------------------
@@ -2871,6 +3581,7 @@ function sa_saveMatrixChanges() {
   if (!table) return;
 
   let changesCount = 0;
+  const roleObj = sa.roles && sa.roles[roleId];
   table.querySelectorAll("tbody tr[data-module]").forEach(tr => {
     const modId = tr.dataset.module;
     if (!sa.permissionsMatrix[modId]) sa.permissionsMatrix[modId] = {};
@@ -2881,9 +3592,18 @@ function sa_saveMatrixChanges() {
     });
 
     sa.permissionsMatrix[modId][roleId] = checkedPerms;
+    if (roleObj && Array.isArray(roleObj.allowedViews)) {
+      const hasView = checkedPerms.includes("view");
+      if (hasView && !roleObj.allowedViews.includes(modId)) {
+        roleObj.allowedViews.push(modId);
+      } else if (!hasView && roleId !== "SuperAdmin" && roleId !== "Admin") {
+        roleObj.allowedViews = roleObj.allowedViews.filter(v => v !== modId);
+      }
+    }
     changesCount++;
   });
 
+  sa_syncRolePermissions();
   sa_logSecurityAction(
     "PERMISSION_MATRIX_UPDATED",
     `Role: ${roleId}`,
@@ -2893,7 +3613,8 @@ function sa_saveMatrixChanges() {
   );
 
   sa_save();
-  showToast(`Permission matrix for ${sa_esc(roleId)} saved.`, "success");
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  showToast(`Permission matrix for ${sa_esc(roleId)} saved and applied.`, "success");
 }
 
 // --------------------------------------------------------------------------
@@ -2901,8 +3622,9 @@ function sa_saveMatrixChanges() {
 // --------------------------------------------------------------------------
 function sa_openAssignFeatureModal(prefilledUserId = null) {
   const sa = S.superadmin;
-  const staff = S.stf || [];
-  const classes = S.cls || [];
+  const staffAccounts = sa_getSystemAccounts().filter(a => !["SuperAdmin", "Student", "Parent"].includes(a.role));
+  const clsArr = typeof CLS !== "undefined" ? CLS : ["Nursery", "LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  const classes = clsArr.map(c => ({ id: String(c), name: typeof rom === "function" ? (["Nursery", "LKG", "UKG"].includes(String(c)) ? String(c) : "Class " + rom(c)) : ("Class " + c) }));
 
   const modalHtml = `
     <div class="modal-card" style="max-width: 600px; border: 1px solid var(--border-subtle);">
@@ -2917,7 +3639,7 @@ function sa_openAssignFeatureModal(prefilledUserId = null) {
         <div>
           <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Faculty or staff member *</label>
           <select id="sa_af_user" class="form-control" style="font-size: 12px; height: 32px;">
-            ${staff.map(s => `<option value="${s.id}" ${prefilledUserId === s.id ? 'selected' : ''}>${sa_esc(s.name)} (${s.role || 'Teacher'}, ${s.dept || 'Academics'})</option>`).join("")}
+            ${staffAccounts.map(s => `<option value="${s.id}" ${Number(prefilledUserId) === Number(s.id) ? 'selected' : ''}>${sa_esc(s.name)} (${sa_esc(s.role)} &middot; ${sa_esc(s.username)})</option>`).join("")}
           </select>
         </div>
 
@@ -2968,8 +3690,12 @@ function sa_openAssignFeatureModal(prefilledUserId = null) {
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_saveFeatureAssignment() {
@@ -2993,26 +3719,43 @@ function sa_saveFeatureAssignment() {
   const sa = S.superadmin;
   if (!sa.userOverrides) sa.userOverrides = {};
 
-  const st = (S.stf || []).find(s => s.id === userId);
-  const userName = st ? st.name : "User #" + userId;
-  const userRole = st ? (st.role || "Teacher") : "Teacher";
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const acc = rel.acc || sa_resolveAccount(userId);
+  const st = (S.stf || []).find(s => Number(s.id) === Number(userId) || (acc && acc.staffId && Number(s.id) === Number(acc.staffId)) || (rel.staffId && Number(s.id) === Number(rel.staffId)));
+  const targetKey = acc ? acc.id : (rel.canonicalKey || userId);
+  const userName = acc ? acc.name : (st ? st.name : "User #" + userId);
+  const userRole = acc ? acc.role : (st ? (typeof determineStaffRole === "function" ? determineStaffRole(st) : (st.role || "Teacher")) : "Teacher");
 
-  if (!sa.userOverrides[userId]) {
-    sa.userOverrides[userId] = {
-      userId: userId,
+  let ov = sa_resolveUserOverride(sa, targetKey, userRole);
+  rel.relatedKeys.forEach(k => {
+    if (String(k) !== String(targetKey) && sa.userOverrides[k]) {
+      delete sa.userOverrides[k];
+    }
+  });
+
+  if (!ov) {
+    ov = {
+      userId: Number(targetKey),
+      staffId: (acc && acc.staffId) || (st ? st.id : null),
+      studentId: (acc && acc.studentId) || null,
       userName: userName,
       userRole: userRole,
       additionalViews: [],
       additionalFeatures: [],
+      restrictedViews: [],
       restrictedClasses: [],
       temporaryUntil: null,
       customPermissions: {},
       isLocked: false,
       lockReason: ""
     };
+  } else {
+    ov.userId = Number(targetKey);
+    ov.staffId = ov.staffId || (acc && acc.staffId) || (st ? st.id : null);
+    ov.restrictedViews = Array.isArray(ov.restrictedViews) ? ov.restrictedViews : [];
   }
+  sa.userOverrides[targetKey] = ov;
 
-  const ov = sa.userOverrides[userId];
   if (!ov.additionalFeatures.includes(featureName)) {
     ov.additionalFeatures.push(featureName);
   }
@@ -3020,6 +3763,7 @@ function sa_saveFeatureAssignment() {
   const extraMods = modMap[featureName] || [];
   extraMods.forEach(m => {
     if (!ov.additionalViews.includes(m)) ov.additionalViews.push(m);
+    ov.restrictedViews = ov.restrictedViews.filter(rv => rv !== m);
   });
 
   if (classes.length > 0) ov.restrictedClasses = classes;
@@ -3027,7 +3771,7 @@ function sa_saveFeatureAssignment() {
 
   sa_logSecurityAction(
     "FEATURE_ASSIGNED",
-    `User: ${userName} (ID ${userId})`,
+    `User: ${userName} (ID ${targetKey})`,
     "Default role",
     `+${featureName}`,
     `Assigned ${featureName}. Reason: ${reason}`
@@ -3036,39 +3780,76 @@ function sa_saveFeatureAssignment() {
   closeModal();
   sa_save();
   sa_renderActiveTab();
-  if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
   showToast(`Feature "${sa_esc(featureName)}" assigned.`, "success");
 }
 
 function sa_revokeFeatureAssignment(userId) {
   const sa = S.superadmin;
-  if (!sa.userOverrides || !sa.userOverrides[userId]) return;
+  if (!sa) return;
+  const rel = sa_getRelatedUserIdsAndKeys(userId);
+  const acc = rel.acc || sa_resolveAccount(userId);
+  const ov = sa_resolveUserOverride(sa, userId, acc ? acc.role : null);
+  const displayName = (ov && ov.userName) || (acc && acc.name) || ("User #" + userId);
 
-  const ov = sa.userOverrides[userId];
   openConfirmModal({
-    title: "Revoke Features",
-    message: `Revoke additional features for ${ov.userName}?`,
+    title: "Revoke Extra Access",
+    message: `Revoke all additional features, unlocked modules and user overrides for ${displayName}?`,
     confirmLabel: "Revoke",
     confirmClass: "btn-danger"
   }, () => {
-    const oldFeatures = [...(ov.additionalFeatures || [])];
-    ov.additionalFeatures = [];
-    ov.additionalViews = [];
-    ov.restrictedClasses = [];
-    ov.temporaryUntil = null;
+    const oldFeatures = ov && Array.isArray(ov.additionalFeatures) ? [...ov.additionalFeatures] : [];
+    const oldViews = ov && Array.isArray(ov.additionalViews) ? [...ov.additionalViews] : [];
+
+    if (sa.userOverrides) {
+      if (ov) {
+        const canonicalKey = acc ? acc.id : (rel.canonicalKey || ov.userId || userId);
+        ov.userId = Number(canonicalKey);
+        ov.additionalFeatures = [];
+        ov.additionalViews = [];
+        ov.restrictedViews = [];
+        ov.restrictedClasses = [];
+        ov.temporaryUntil = null;
+        ov.customPermissions = {};
+        sa.userOverrides[canonicalKey] = ov;
+        rel.relatedKeys.forEach(k => {
+          if (String(k) !== String(canonicalKey) && sa.userOverrides[k]) {
+            delete sa.userOverrides[k];
+          }
+        });
+        if (!ov.isLocked) {
+          delete sa.userOverrides[canonicalKey];
+        }
+      } else {
+        rel.relatedKeys.forEach(k => {
+          if (sa.userOverrides[k]) delete sa.userOverrides[k];
+        });
+      }
+    }
+
+    if (Array.isArray(sa.customFeatures)) {
+      sa.customFeatures.forEach(cf => {
+        if (Array.isArray(cf.assignedUsers)) {
+          cf.assignedUsers = cf.assignedUsers.filter(uid => !rel.relatedIds.has(Number(uid)));
+        }
+      });
+    }
 
     sa_logSecurityAction(
       "FEATURE_REVOKED",
-      `User: ${ov.userName} (ID ${userId})`,
-      oldFeatures.join(", "),
-      "None",
-      "Additional features revoked."
+      `User: ${displayName} (ID ${userId})`,
+      [...oldFeatures, ...oldViews].join(", ") || "Overrides",
+      "Default Role Scope",
+      "Additional features and individual overrides revoked."
     );
 
+    sa_syncRolePermissions();
     sa_save();
     sa_renderActiveTab();
-    if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
-    showToast(`Features revoked for ${sa_esc(ov.userName)}.`, "info");
+    if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+    else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+    showToast(`Extra access revoked for ${sa_esc(displayName)}.`, "info");
   });
 }
 
@@ -3080,9 +3861,12 @@ function sa_openCustomFeatureModal(editFeatureId = null) {
   const cf = editFeatureId ? (sa.customFeatures || []).find(f => f.id === editFeatureId) : null;
   const roles = Object.keys(sa.roles || {});
   const modules = sa.modules || [];
+  const allAccounts = typeof sa_getSystemAccounts === "function" ? sa_getSystemAccounts() : [];
+  const staffAccounts = allAccounts.filter(a => !["SuperAdmin", "Student", "Parent"].includes(a.role));
+  const assignedUsersSet = new Set((cf && Array.isArray(cf.assignedUsers) ? cf.assignedUsers : []).map(n => Number(n)));
 
   const modalHtml = `
-    <div class="modal-card" style="max-width: 600px; border: 1px solid var(--border-subtle);">
+    <div class="modal-card" style="max-width: 640px; max-height: 90vh; overflow-y: auto; border: 1px solid var(--border-subtle);">
       <div class="modal-header" style="border-bottom: 1px solid var(--border-subtle); padding: 16px 20px;">
         <div class="modal-title" style="font-size: 15px; font-weight: 600; color: var(--text-main);">
           ${cf ? 'Edit Custom Feature' : 'Build Custom Feature'}
@@ -3091,9 +3875,15 @@ function sa_openCustomFeatureModal(editFeatureId = null) {
       </div>
 
       <div class="modal-body" style="padding: 20px; display: flex; flex-direction: column; gap: 14px;">
-        <div>
-          <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Feature name *</label>
-          <input type="text" id="sa_cf_name" class="form-control" placeholder="e.g. Olympiad Portal" value="${cf ? sa_esc(cf.name) : ''}" style="font-size: 12px; height: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;">
+          <div style="flex: 1;">
+            <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Feature name *</label>
+            <input type="text" id="sa_cf_name" class="form-control" placeholder="e.g. Olympiad Portal" value="${cf ? sa_esc(cf.name) : ''}" style="font-size: 12px; height: 32px;">
+          </div>
+          <label style="font-size: 12px; display: flex; align-items: center; gap: 6px; padding-bottom: 6px; cursor: pointer; color: var(--text-main); white-space: nowrap;">
+            <input type="checkbox" id="sa_cf_active" ${!cf || cf.status === 'active' ? 'checked' : ''}>
+            <span>Active</span>
+          </label>
         </div>
 
         <div>
@@ -3132,6 +3922,22 @@ function sa_openCustomFeatureModal(editFeatureId = null) {
           </div>
         </div>
 
+        <div>
+          <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Assigned individual users (optional)</label>
+          <div style="max-height: 130px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px;">
+            ${staffAccounts.map(s => {
+              const relS = sa_getRelatedUserIdsAndKeys(s.id);
+              const isChecked = Array.from(relS.relatedIds).some(idNum => assignedUsersSet.has(idNum));
+              return `
+                <label style="font-size: 11px; display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-main);">
+                  <input type="checkbox" class="sa-cf-user-chk" value="${s.id}" ${isChecked ? 'checked' : ''}>
+                  <span>${sa_esc(s.name)} (${sa_esc(s.role)})</span>
+                </label>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
           <div>
             <label style="font-weight: 500; font-size: 12px; margin-bottom: 4px; display: block; color: var(--text-main);">Visibility</label>
@@ -3157,8 +3963,12 @@ function sa_openCustomFeatureModal(editFeatureId = null) {
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_saveCustomFeature(editFeatureId) {
@@ -3168,6 +3978,7 @@ function sa_saveCustomFeature(editFeatureId) {
   const targetView = document.getElementById("sa_cf_view")?.value;
   const visibility = document.getElementById("sa_cf_vis")?.value;
   const expiryVal = document.getElementById("sa_cf_expiry")?.value || null;
+  const isActive = document.getElementById("sa_cf_active")?.checked !== false;
 
   if (!name) {
     showToast("Please enter a feature name.", "warning");
@@ -3177,6 +3988,12 @@ function sa_saveCustomFeature(editFeatureId) {
   const assignedRoles = [];
   document.querySelectorAll(".sa-cf-role-chk:checked").forEach(cb => assignedRoles.push(cb.value));
 
+  const assignedUsers = [];
+  document.querySelectorAll(".sa-cf-user-chk:checked").forEach(cb => {
+    const n = Number(cb.value);
+    if (!Number.isNaN(n) && !assignedUsers.includes(n)) assignedUsers.push(n);
+  });
+
   const sa = S.superadmin;
   if (!sa.customFeatures) sa.customFeatures = [];
 
@@ -3185,7 +4002,16 @@ function sa_saveCustomFeature(editFeatureId) {
     if (idx !== -1) {
       sa.customFeatures[idx] = {
         ...sa.customFeatures[idx],
-        name, icon: "", desc, cat, targetView, visibility, expiresAt: expiryVal, assignedRoles
+        name,
+        icon: sa.customFeatures[idx].icon || "",
+        desc,
+        cat,
+        targetView,
+        visibility,
+        expiresAt: expiryVal,
+        assignedRoles,
+        assignedUsers,
+        status: isActive ? "active" : "disabled"
       };
     }
   } else {
@@ -3194,9 +4020,9 @@ function sa_saveCustomFeature(editFeatureId) {
       id: newId,
       name, icon: "", desc, cat, targetView, visibility,
       assignedRoles,
-      assignedUsers: [],
+      assignedUsers,
       permissions: ["view", "create", "print"],
-      status: "active",
+      status: isActive ? "active" : "disabled",
       expiresAt: expiryVal,
       dependencies: [targetView]
     });
@@ -3207,14 +4033,35 @@ function sa_saveCustomFeature(editFeatureId) {
     `Feature: ${name}`,
     editFeatureId || "New",
     targetView,
-    `Custom feature configured under ${cat}.`
+    `Custom feature configured under ${cat} (${isActive ? 'active' : 'disabled'}).`
   );
 
   closeModal();
   sa_save();
   sa_renderActiveTab();
-  if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
   showToast(`Custom feature "${sa_esc(name)}" saved.`, "success");
+}
+
+function sa_toggleCustomFeatureStatus(featureId) {
+  const sa = S.superadmin;
+  const cf = (sa.customFeatures || []).find(f => f.id === featureId);
+  if (!cf) return;
+  const nextStatus = cf.status === "active" ? "disabled" : "active";
+  cf.status = nextStatus;
+  sa_logSecurityAction(
+    nextStatus === "active" ? "CUSTOM_FEATURE_ENABLED" : "CUSTOM_FEATURE_DISABLED",
+    `Feature: ${cf.name}`,
+    nextStatus === "active" ? "disabled" : "active",
+    nextStatus,
+    `Custom feature status changed to ${nextStatus}.`
+  );
+  sa_save();
+  sa_renderActiveTab();
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  showToast(`Custom feature "${sa_esc(cf.name)}" ${nextStatus === "active" ? "enabled" : "disabled"}.`, "info");
 }
 
 function sa_deleteCustomFeature(featureId) {
@@ -3232,6 +4079,8 @@ function sa_deleteCustomFeature(featureId) {
     sa_logSecurityAction("CUSTOM_FEATURE_DELETED", `Feature: ${cf.name}`, featureId, "Deleted", "Feature removed.");
     sa_save();
     sa_renderActiveTab();
+    if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+    else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
     showToast(`Custom feature "${sa_esc(cf.name)}" deleted.`, "info");
   });
 }
@@ -3244,7 +4093,8 @@ function sa_openApproveRequestModal(reqId) {
   const req = (sa.accessRequests || []).find(r => r.id === reqId);
   if (!req) return;
 
-  const classes = S.cls || [];
+  const clsArr = typeof CLS !== "undefined" ? CLS : ["Nursery", "LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
+  const classes = clsArr.map(c => ({ id: String(c), name: typeof rom === "function" ? (["Nursery", "LKG", "UKG"].includes(String(c)) ? String(c) : "Class " + rom(c)) : ("Class " + c) }));
 
   const modalHtml = `
     <div class="modal-card" style="max-width: 540px; border: 1px solid var(--border-subtle);">
@@ -3311,8 +4161,12 @@ function sa_openApproveRequestModal(reqId) {
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_submitApproveRequest(reqId) {
@@ -3338,27 +4192,51 @@ function sa_submitApproveRequest(reqId) {
   req.reviewedBy = "Super Admin";
   req.reviewerNote = note;
 
-  const userId = req.userId;
+  const grantedPerms = ["view"];
+  if (document.getElementById("sa_ap_create")?.checked) grantedPerms.push("create");
+  if (document.getElementById("sa_ap_edit")?.checked) grantedPerms.push("edit");
+  if (document.getElementById("sa_ap_print")?.checked) grantedPerms.push("print");
+  if (document.getElementById("sa_ap_download")?.checked) grantedPerms.push("download");
+
+  const rel = sa_getRelatedUserIdsAndKeys(req.userId);
+  const acc = rel.acc || sa_resolveAccount(req.userId);
+  const userId = acc ? acc.id : (rel.canonicalKey || req.userId);
   if (!sa.userOverrides) sa.userOverrides = {};
-  if (!sa.userOverrides[userId]) {
-    sa.userOverrides[userId] = {
+
+  let ov = sa_resolveUserOverride(sa, userId, req.userRole);
+  rel.relatedKeys.forEach(k => {
+    if (String(k) !== String(userId) && sa.userOverrides[k]) {
+      delete sa.userOverrides[k];
+    }
+  });
+  if (!ov) {
+    ov = {
       userId: userId,
+      staffId: (acc && acc.staffId) || null,
+      studentId: (acc && acc.studentId) || null,
       userName: req.userName,
       userRole: req.userRole,
       additionalViews: [],
       additionalFeatures: [],
+      restrictedViews: [],
       restrictedClasses: [],
       temporaryUntil: null,
       customPermissions: {},
       isLocked: false,
       lockReason: ""
     };
+  } else {
+    ov.userId = userId;
+    ov.restrictedViews = Array.isArray(ov.restrictedViews) ? ov.restrictedViews : [];
   }
+  sa.userOverrides[userId] = ov;
 
-  const ov = sa.userOverrides[userId];
   if (!ov.additionalViews.includes(req.requestedModule)) {
     ov.additionalViews.push(req.requestedModule);
   }
+  ov.restrictedViews = ov.restrictedViews.filter(rv => rv !== req.requestedModule);
+  ov.customPermissions = ov.customPermissions || {};
+  ov.customPermissions[req.requestedModule] = grantedPerms;
   const featName = req.requestedModuleName || req.requestedModule.toUpperCase();
   if (!ov.additionalFeatures.includes(featName)) {
     ov.additionalFeatures.push(featName);
@@ -3377,7 +4255,8 @@ function sa_submitApproveRequest(reqId) {
   closeModal();
   sa_save();
   sa_renderActiveTab();
-  if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+  else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
   showToast(`Access request for ${sa_esc(req.userName)} approved.`, "success");
 }
 
@@ -3425,10 +4304,20 @@ function sa_revokeRequest(reqId) {
     req.status = "revoked";
     req.reviewedAt = new Date().toLocaleString();
 
-    if (sa.userOverrides && sa.userOverrides[req.userId]) {
-      const ov = sa.userOverrides[req.userId];
+    const rel = sa_getRelatedUserIdsAndKeys(req.userId);
+    const ov = sa_resolveUserOverride(sa, req.userId, req.userRole);
+    if (ov) {
       ov.additionalViews = (ov.additionalViews || []).filter(v => v !== req.requestedModule);
       ov.additionalFeatures = (ov.additionalFeatures || []).filter(f => f !== (req.requestedModuleName || req.requestedModule.toUpperCase()));
+      if (ov.customPermissions && ov.customPermissions[req.requestedModule]) {
+        delete ov.customPermissions[req.requestedModule];
+      }
+      rel.relatedKeys.forEach(k => {
+        if (sa.userOverrides && sa.userOverrides[k] && sa.userOverrides[k] !== ov) {
+          sa.userOverrides[k].additionalViews = (sa.userOverrides[k].additionalViews || []).filter(v => v !== req.requestedModule);
+          if (sa.userOverrides[k].customPermissions) delete sa.userOverrides[k].customPermissions[req.requestedModule];
+        }
+      });
     }
 
     sa_logSecurityAction(
@@ -3441,7 +4330,8 @@ function sa_revokeRequest(reqId) {
 
     sa_save();
     sa_renderActiveTab();
-    if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+    if (typeof applyRolePermissions === "function" && window.currentRole) applyRolePermissions(window.currentRole);
+    else if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
     showToast(`Privilege revoked for ${sa_esc(req.userName)}.`, "info");
   });
 }
@@ -3496,8 +4386,12 @@ function sa_openUserAccessRequestModal(defaultModule = "exm") {
     </div>
   `;
 
-  const container = document.getElementById("modalContainer");
-  if (container) container.innerHTML = modalHtml;
+  if (typeof showModal === "function") {
+    showModal(modalHtml);
+  } else {
+    const container = document.getElementById("modalContainer");
+    if (container) container.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal();">${modalHtml}</div>`;
+  }
 }
 
 function sa_submitUserAccessRequest() {
@@ -3517,9 +4411,11 @@ function sa_submitUserAccessRequest() {
   const modName = mod ? mod.name : modId.toUpperCase();
 
   const reqId = "REQ-" + (sa.accessRequests.length + 1);
-  const userRole = window.currentRole || "Teacher";
-  const userId = window.activeUserId || 2;
-  const userName = userRole === "Teacher" ? "Anima Dey" : (userRole === "Accounts" ? "Sunita Devi" : userRole);
+  const sessUser = typeof getActiveSessionUser === "function" ? getActiveSessionUser() : (window.HOSTINGER_SESSION_USER || null);
+  const userRole = (sessUser && sessUser.role) || window.currentRole || "Teacher";
+  const userId = (sessUser && sessUser.userId) || window.activeUserId || 2002;
+  const acc = sa_resolveAccount(userId);
+  const userName = (sessUser && sessUser.name) || (acc && acc.name) || (typeof ROLE_PERMISSIONS !== "undefined" && ROLE_PERMISSIONS[userRole]?.name) || userRole;
 
   const reqObj = {
     id: reqId,
@@ -3548,6 +4444,9 @@ function sa_submitUserAccessRequest() {
 
   closeModal();
   sa_save();
+  if (typeof renderSuperAdminControlCentre === "function" && window.currentView === "superadmin") {
+    sa_renderActiveTab();
+  }
   showToast(`Access request ${reqId} submitted.`, "success");
 }
 
@@ -3557,7 +4456,7 @@ function sa_submitUserAccessRequest() {
 function sa_toggleMaintenanceMode(checked) {
   const sa = S.superadmin;
   if (!sa.globalSettings) sa.globalSettings = {};
-  sa.globalSettings.maintenanceMode = checked;
+  sa.globalSettings.maintenanceMode = Boolean(checked);
 
   sa_logSecurityAction(
     checked ? "MAINTENANCE_MODE_ENABLED" : "MAINTENANCE_MODE_DISABLED",
@@ -3568,31 +4467,34 @@ function sa_toggleMaintenanceMode(checked) {
   );
 
   sa_save();
-  sa_renderActiveTab();
+  if (window.currentView === "superadmin") renderSuperAdminControlCentre();
+  showToast(checked ? "Maintenance mode active for non-admin sessions." : "Maintenance mode deactivated.", checked ? "warning" : "success");
 }
 
 function sa_toggleRegistrationOpen(checked) {
   const sa = S.superadmin;
   if (!sa.globalSettings) sa.globalSettings = {};
-  sa.globalSettings.registrationOpen = checked;
+  sa.globalSettings.registrationOpen = Boolean(checked);
 
   sa_logSecurityAction("REGISTRATION_TOGGLED", "Admission Intake", !checked ? "Open" : "Closed", checked ? "Open" : "Closed", `Student registration set to: ${checked ? 'Open' : 'Closed'}`);
   sa_save();
+  showToast(`Online registration ${checked ? 'opened' : 'closed'}.`, "info");
 }
 
 function sa_toggleSensitiveMasking(checked) {
   const sa = S.superadmin;
   if (!sa.globalSettings) sa.globalSettings = {};
-  sa.globalSettings.restrictSensitiveReports = checked;
+  sa.globalSettings.restrictSensitiveReports = Boolean(checked);
 
   sa_logSecurityAction("SENSITIVE_REPORTS_MASKED", "Financial Reports", !checked ? "Unmasked" : "Masked", checked ? "Masked" : "Unmasked", `Financial statement masking set to: ${checked ? 'Masked' : 'Unmasked'}`);
   sa_save();
+  showToast(`Sensitive financial statements ${checked ? 'masked for non-executive roles' : 'unmasked'}.`, "info");
 }
 
 function sa_toggleEmergencyLock(checked) {
   const sa = S.superadmin;
   if (!sa.globalSettings) sa.globalSettings = {};
-  sa.globalSettings.emergencyLock = checked;
+  sa.globalSettings.emergencyLock = Boolean(checked);
 
   sa_logSecurityAction(
     checked ? "EMERGENCY_LOCK_ENGAGED" : "EMERGENCY_LOCK_RELEASED",
@@ -3603,25 +4505,38 @@ function sa_toggleEmergencyLock(checked) {
   );
 
   sa_save();
-  sa_renderActiveTab();
+  if (window.currentView === "superadmin") renderSuperAdminControlCentre();
+  showToast(checked ? "Emergency write-lock engaged across all ERP modules." : "Emergency write-lock released.", checked ? "warning" : "success");
 }
 
 function sa_publishAnnouncement() {
   const input = document.getElementById("sa_broadcast_input");
   const text = input ? input.value.trim() : "";
-  if (!text) return;
+  if (!text) {
+    sa_clearAnnouncement();
+    return;
+  }
 
   const sa = S.superadmin;
   if (!sa.globalSettings) sa.globalSettings = {};
-  if (!sa.globalSettings.systemAnnouncements) sa.globalSettings.systemAnnouncements = [];
-
   sa.globalSettings.systemAnnouncements = [
     { id: "sa_ann_" + Date.now(), text: text, type: "info", active: true, time: new Date().toLocaleString() }
   ];
 
   sa_logSecurityAction("ANNOUNCEMENT_BROADCAST", "System Notice Stream", "Previous Notice", text, "Broadcast announcement published.");
   sa_save();
-  showToast("Announcement broadcasted.", "success");
+  showToast("Announcement broadcasted across all dashboards.", "success");
+}
+
+function sa_clearAnnouncement() {
+  const sa = S.superadmin;
+  if (!sa.globalSettings) sa.globalSettings = {};
+  sa.globalSettings.systemAnnouncements = [];
+  const input = document.getElementById("sa_broadcast_input");
+  if (input) input.value = "";
+  sa_logSecurityAction("ANNOUNCEMENT_CLEARED", "System Notice Stream", "Active Notice", "Cleared", "Broadcast announcement banner cleared.");
+  sa_save();
+  showToast("Broadcast announcement banner cleared.", "info");
 }
 
 function sa_toggleModuleStatus(moduleId, checked) {
@@ -3641,7 +4556,11 @@ function sa_toggleModuleStatus(moduleId, checked) {
 
   sa_save();
   sa_renderActiveTab();
-  if (typeof renderRoleSidebar === "function") renderRoleSidebar(window.currentRole);
+  if (typeof applyRolePermissions === "function" && window.currentRole) {
+    applyRolePermissions(window.currentRole);
+  } else if (typeof renderRoleSidebar === "function") {
+    renderRoleSidebar(window.currentRole);
+  }
 }
 
 function sa_saveDashboardConfig(role) {
@@ -3671,7 +4590,7 @@ function sa_saveDashboardConfig(role) {
 
   sa.dashboardConfigs[role] = { widgets, shortcuts, welcomeMsg };
 
-  sa_logSecurityAction("DASHBOARD_CONFIG_SAVED", `Role: ${role}`, "Previous layout", "Updated layout", `Configured dashboard widgets for ${role}.`);
+  sa_logSecurityAction("DASHBOARD_CONFIG_SAVED", `Role: ${role}`, "Previous layout", "Updated layout", `Configured dashboard widgets and shortcuts for ${role}.`);
   sa_save();
   showToast(`Dashboard layout saved for ${sa_esc(role)}.`, "success");
 }
@@ -3816,12 +4735,14 @@ function sa_restoreDatabaseBackup(event) {
 }
 
 function sa_runIntegrityCheck() {
+  sa_reconcileSuperAdminCatalog();
+  sa_syncRolePermissions();
   const sa = S.superadmin;
   let issues = 0;
   let notes = [];
 
   Object.keys(sa.roles || {}).forEach(rk => {
-    if (!sa.roles[rk].allowedViews || sa.roles[rk].allowedViews.length === 0) {
+    if (sa.roles[rk].status === "active" && (!sa.roles[rk].allowedViews || sa.roles[rk].allowedViews.length === 0)) {
       issues++;
       notes.push(`Role ${rk} has empty allowedViews.`);
     }
@@ -3834,8 +4755,9 @@ function sa_runIntegrityCheck() {
     }
   });
 
+  sa_save();
   if (issues === 0) {
-    showToast("Permission integrity audit passed: All roles, modules and permission matrices are consistent.", "success");
+    showToast("Permission integrity audit passed: All roles, modules and permission matrices are reconciled and consistent.", "success");
   } else {
     showToast(`Integrity audit found ${issues} issues: ${notes.map(sa_esc).join("; ")}`, "warning", 6000);
   }

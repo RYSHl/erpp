@@ -545,6 +545,7 @@ function renderProxyManagement(forcedMode) {
 function submitProxyClassForm(forcedMode) {
   if (typeof ensureProxyState === "function") ensureProxyState();
   const isTeacherPanel = iesIsProxyTeacherPanel(forcedMode);
+  if (typeof guardActionPerm === "function" && !guardActionPerm("create", "submit proxy class entry", isTeacherPanel ? "tproxy" : "proxy")) return;
   const canApprove = iesCanApproveProxies();
   const selfStaff = isTeacherPanel ? iesGetCurrentStaffMember() : null;
 
@@ -643,6 +644,7 @@ function submitProxyClassForm(forcedMode) {
 }
 
 function decideProxyRequest(proxyId, decision, rerenderCallback) {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "decide proxy class claim", "proxy")) return;
   if (!iesCanApproveProxies()) {
     showToast("Only Principal or Admin can approve or reject proxy claims.", "error");
     return;
@@ -687,6 +689,7 @@ function decideProxyRequest(proxyId, decision, rerenderCallback) {
 }
 
 function approveAllPendingProxies() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("approve", "approve all proxy claims", "proxy")) return;
   if (!iesCanApproveProxies()) {
     showToast("Only Principal or Admin can approve proxy claims.", "error");
     return;
@@ -726,6 +729,7 @@ function deleteProxyEntry(proxyId) {
   if (idx < 0) return;
   const entry = S.proxies[idx];
   const isTeacherPanel = iesIsProxyTeacherPanel();
+  if (typeof guardActionPerm === "function" && !guardActionPerm("delete", "remove proxy entry", isTeacherPanel ? "tproxy" : "proxy")) return;
   const selfStaff = isTeacherPanel ? iesGetCurrentStaffMember() : null;
 
   if (isTeacherPanel) {
@@ -755,6 +759,7 @@ function deleteProxyEntry(proxyId) {
 }
 
 function saveProxyRateConfig() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update proxy pay rate", "proxy")) return;
   if (!iesCanApproveProxies()) {
     showToast("Only Principal or Admin can update the proxy rate.", "error");
     return;

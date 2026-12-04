@@ -415,6 +415,10 @@ function renderExaminations() {
 
     $$(".ev-sheet-input").forEach(input => {
       input.addEventListener("change", async e => {
+        if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update examination marks", "exm")) {
+          renderExaminations();
+          return;
+        }
         const sid = parseInt(e.target.dataset.sid, 10);
         const subj = e.target.dataset.subject;
         const evIdx = parseInt(e.target.dataset.ev, 10);
@@ -573,6 +577,10 @@ function renderExaminations() {
 
   $$(".ev-mark-input").forEach(input => {
     input.addEventListener("change", async e => {
+      if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "update examination marks", "exm")) {
+        renderExaminations();
+        return;
+      }
       const subj = e.target.dataset.subject;
       const evIdx = parseInt(e.target.dataset.ev, 10);
       const maxFm = parseFloat(e.target.dataset.max);
@@ -606,6 +614,7 @@ function renderExaminations() {
 }
 
 function fillDemoMarksForClass() {
+  if (typeof guardActionPerm === "function" && !guardActionPerm("edit", "fill class examination marks", "exm")) return;
   if (typeof isCurrentUserAdminMarksOverride === "function" && !isCurrentUserAdminMarksOverride()) {
     showToast("Only Admin, Principal, or SuperAdmin can fill demo marks for the whole class.", "warning");
     return;
@@ -635,134 +644,240 @@ function fillDemoMarksForClass() {
 }
 
 // ==========================================
-// OFFICIAL MARKSHEET (PROGRESS REPORT) BUILDER
+// OFFICIAL MARKSHEET (ANNUAL PROGRESS REPORT) BUILDER
 // ==========================================
-function buildProgressReportHtml(student, pageIndex = 1, totalPages = 1) {
-  const evRes = getStudentEvalResult(student.id);
-  const examTypes = typeof getExamTypesList === "function" ? getExamTypesList() : [
-    { idx: 0, code: "E1", name: "1ST UNIT TEST", short: "1st Unit Test" },
-    { idx: 1, code: "E2", name: "HALF YEARLY", short: "Half Yearly" },
-    { idx: 2, code: "E3", name: "2ND UNIT TEST", short: "2nd Unit Test" },
-    { idx: 3, code: "E4", name: "ANNUAL EXAMINATION", short: "Annual Exam" }
-  ];
+function _iesFormatMarkCell(val) {
+  if (val === undefined || val === null || String(val).trim() === "") return "-";
+  if (typeof iesIsAbsentMark === "function" && iesIsAbsentMark(val)) {
+    return `<span style="color:#b91c1c;font-weight:700;">AB</span>`;
+  }
+  return esc(String(val));
+}
+
+function buildProgressReportHtml(student, pageIndex = 1, totalPages = 1, options = {}) {
+  if (!student) return "";
+  const evRes = typeof getStudentEvalResult === "function"
+    ? getStudentEvalResult(student.id)
+    : { rows: [], totalFm: 0, totalMo: 0, schemeFm: 0, colMo: [0, 0, 0, 0], colFm: [0, 0, 0, 0], colSchemeFm: [0, 0, 0, 0], pct: null, grade: "-", gradeRemark: "-", resultLabel: "PENDING", isPassed: false };
+
+  const attSummary = typeof getStudentAttendanceSummary === "function"
+    ? getStudentAttendanceSummary(student.id)
+    : { text: "-" };
+  const classRank = typeof getStudentClassRank === "function"
+    ? getStudentClassRank(student.id)
+    : "-";
+  const promotedTo = options.promotedTo !== undefined
+    ? String(options.promotedTo || "").trim()
+    : (evRes.isPassed && typeof getNextClassLabel === "function" ? getNextClassLabel(student.cls) : "");
+  const remarksText = options.remarks !== undefined && String(options.remarks).trim()
+    ? String(options.remarks).trim()
+    : (evRes.gradeRemark || "Evaluations pending.");
+
+  const docInfo = typeof iesReserveOrGetDocument === "function"
+    ? iesReserveOrGetDocument("MS", student, { forceFresh: Boolean(options.forceFresh) })
+    : { docNo: `IES/MS/${typeof AY !== "undefined" ? AY : "2026-27"}/${String(student.id || 1).padStart(4, "0")}`, issueDate: typeof today === "function" ? today() : "", isDuplicate: false };
+
+  const issueDateDmy = typeof iesFormatDateDMY === "function"
+    ? iesFormatDateDMY(docInfo.issueDate || (typeof today === "function" ? today() : ""))
+    : (docInfo.issueDate || "-");
+  const dobDmy = typeof iesFormatDateDMY === "function"
+    ? iesFormatDateDMY(student.dob)
+    : (student.dob || "-");
+
+  const sessionText = typeof AY !== "undefined" ? AY : "2026-27";
+  const schName = typeof SCHOOL_NAME !== "undefined" ? SCHOOL_NAME : "IDEAL ENGLISH SCHOOL";
+  const schAff = typeof SCHOOL_AFFILIATION !== "undefined" ? SCHOOL_AFFILIATION : "Affiliated with Assam State School Education Board, Div-I";
+  const schAddr = typeof SCHOOL_DOC_ADDR !== "undefined" ? SCHOOL_DOC_ADDR : "SADAGRAM, DHOLAI CO DISTRICT, CACHAR - 788114";
+  const schUdise = typeof SCHOOL_UDISE !== "undefined" ? SCHOOL_UDISE : "18210306507";
+  const schCode = typeof SCHOOL_CODE !== "undefined" ? SCHOOL_CODE : "05H0972";
+  const schEmail = typeof SCHOOL_VERIFY_EMAIL !== "undefined" ? SCHOOL_VERIFY_EMAIL : "ies.dholai@zohomail.in";
+  const logoHtml = typeof LOGO !== "undefined" && LOGO
+    ? `<img src="${LOGO}" alt="IES Logo">`
+    : `<span>IES</span>`;
+  const sealHtml = typeof SVG_SCHOOL_SEAL !== "undefined" ? SVG_SCHOOL_SEAL : "<span>School Seal</span>";
+  const sigCtHtml = typeof SVG_SIGNATURE_CT !== "undefined" ? SVG_SIGNATURE_CT : "";
+  const sigHmHtml = typeof SVG_SIGNATURE_HM !== "undefined" ? SVG_SIGNATURE_HM : "";
+
+  const colDenom = idx => {
+    const entered = evRes.colFm && evRes.colFm[idx] ? evRes.colFm[idx] : 0;
+    const scheme = evRes.colSchemeFm && evRes.colSchemeFm[idx] ? evRes.colSchemeFm[idx] : 0;
+    return entered > 0 ? entered : scheme;
+  };
+  const colTotalVal = idx => {
+    const entered = evRes.colFm && evRes.colFm[idx] ? evRes.colFm[idx] : 0;
+    return entered > 0 ? evRes.colMo[idx] : "-";
+  };
+  const grandDenom = evRes.totalFm > 0 ? evRes.totalFm : (evRes.schemeFm || 0);
+
+  // Header Full Marks labels (show common slot FM if uniform, else "FM")
+  const colHeadFm = idx => {
+    const fms = (evRes.rows || []).map(r => (r.F && r.F[idx]) || 0).filter(n => n > 0);
+    if (!fms.length) return "-";
+    const uniq = Array.from(new Set(fms));
+    return uniq.length === 1 ? String(uniq[0]) : `${Math.min(...uniq)}–${Math.max(...uniq)}`;
+  };
+  const rowHeadFm = (() => {
+    const fms = (evRes.rows || []).map(r => r.rowSchemeFm || 0).filter(n => n > 0);
+    if (!fms.length) return "-";
+    const uniq = Array.from(new Set(fms));
+    return uniq.length === 1 ? String(uniq[0]) : `${Math.min(...uniq)}–${Math.max(...uniq)}`;
+  })();
+
+  const dupBadge = docInfo.isDuplicate ? `<span class="ies-doc-dup-badge">Duplicate</span>` : "";
 
   return `
-    <div class="marksheet-page pg">
-      <!-- Top Bar: Date & Title -->
-      <div class="ms-top-bar">
-        <span>${today()}</span>
-        <span>MARKS SHEET</span>
-        <span></span>
-      </div>
+    <section class="ies-doc-page pg" id="marksheet" data-doc-type="MS" data-doc-no="${esc(docInfo.docNo)}">
+      <div class="ies-doc-frame">
+        <div class="ies-doc-frame-in">
+          <div class="ies-doc-mono">IES</div>
+          <header class="ies-doc-letterhead">
+            <div class="ies-doc-logo">${logoHtml}</div>
+            <div class="ies-doc-lh-text">
+              <h1>${esc(schName)}</h1>
+              <p class="aff">${esc(schAff)}</p>
+              <p class="addr">${esc(schAddr)}</p>
+              <p class="codes">UDISE Code: ${esc(schUdise)} &nbsp;|&nbsp; School Code: ${esc(schCode)}</p>
+            </div>
+            <div></div>
+          </header>
 
-      <!-- Header with Seal and Crest -->
-      <div class="ms-header">
-        <!-- Blue Circular Seal Stamp -->
-        <div class="ms-seal-stamp" style="border: none; background: transparent; transform: rotate(-10deg);">
-          ${SVG_SCHOOL_SEAL}
-        </div>
+          <div class="ies-doc-title"><h2>ANNUAL PROGRESS REPORT</h2></div>
+          <div class="ies-doc-session">Academic Session <b data-field="academic_session">${esc(sessionText)}</b></div>
 
-        <img src="${LOGO}" class="ms-logo" alt="IES Logo">
-        <div class="ms-school-name">${SCHOOL_NAME}</div>
-        <div class="ms-school-loc">${SCHOOL_LOC}</div>
-      </div>
-
-      <hr class="ms-divider">
-
-      <!-- Student Info Header -->
-      <div class="ms-student-info">
-        <b>Name: ${esc(student.name.toUpperCase())} (${esc(student.adm)})</b>
-        <b>Roll: ${student.roll}</b>
-      </div>
-      <div class="ms-student-class">
-        <b>Class: ${rom(student.cls)}</b>
-      </div>
-
-      <!-- Title -->
-      <div class="ms-title">PROGRESS REPORT</div>
-
-      <!-- 7 Subjects Table with 4 Examinations -->
-      <table class="ms-table">
-        <thead>
-          <tr>
-            <th rowspan="2" style="width: 38px;">SI</th>
-            <th rowspan="2" style="text-align: left; padding-left: 8px;">SUBJECT</th>
-            ${examTypes.map(et => `<th colspan="2">${esc(et.name)}</th>`).join("")}
-            <th colspan="2">TOTAL</th>
-          </tr>
-          <tr>
-            <th>FM</th><th>MO</th>
-            <th>FM</th><th>MO</th>
-            <th>FM</th><th>MO</th>
-            <th>FM</th><th>MO</th>
-            <th>FM</th><th>MO</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${evRes.rows.map((row, idx) => `
+          <table class="ies-doc-info">
             <tr>
-              <td>${idx + 1}</td>
-              <td class="subject-name">${esc(row.s)}</td>
-              <td>${row.F[0]}</td><td>${row.vals[0] !== undefined && row.vals[0] !== '' ? String(row.vals[0]).padStart(2, '0') : '-'}</td>
-              <td>${row.F[1]}</td><td>${row.vals[1] !== undefined && row.vals[1] !== '' ? String(row.vals[1]).padStart(2, '0') : '-'}</td>
-              <td>${row.F[2]}</td><td>${row.vals[2] !== undefined && row.vals[2] !== '' ? String(row.vals[2]).padStart(2, '0') : '-'}</td>
-              <td>${row.F[3]}</td><td>${row.vals[3] !== undefined && row.vals[3] !== '' ? String(row.vals[3]).padStart(2, '0') : '-'}</td>
-              <td><b>${row.rowFm}</b></td><td><b>${row.rowFm > 0 ? row.rowMo : '-'}</b></td>
+              <td class="k">Student's Name</td>
+              <td colspan="3"><b data-field="student_name">${esc(String(student.name || "").toUpperCase())}</b></td>
             </tr>
-          `).join("")}
-        </tbody>
-      </table>
+            <tr>
+              <td class="k">Father's Name</td>
+              <td data-field="father_name">${esc(student.father || student.guardian || "-")}</td>
+              <td class="k">Mother's Name</td>
+              <td data-field="mother_name">${esc(student.mother || "-")}</td>
+            </tr>
+            <tr>
+              <td class="k">Class / Section</td>
+              <td data-field="class_section">${esc(typeof rom === "function" ? rom(student.cls) : student.cls)} / ${esc(student.sec || "A")}</td>
+              <td class="k">Roll No.</td>
+              <td data-field="roll_no">${esc(student.roll || "-")}</td>
+            </tr>
+            <tr>
+              <td class="k">Admission No.</td>
+              <td data-field="admission_no">${esc(student.adm || "-")}</td>
+              <td class="k">Date of Birth</td>
+              <td data-field="dob">${esc(dobDmy)}</td>
+            </tr>
+          </table>
 
-      <!-- Bottom Summary Row -->
-      <div class="ms-summary-bar">
-        <span>Maximum Marks: <b>1200</b></span>
-        <span>Marks Obtained: <b>${evRes.totalMo}</b></span>
-        <span>Percentage: <b>${evRes.pct !== null ? evRes.pct.toFixed(2) + "%" : "-"}</b></span>
-      </div>
+          <table class="ies-doc-marks">
+            <thead>
+              <tr>
+                <th class="sub" rowspan="2">Subject</th>
+                <th>1st UT</th>
+                <th>HY</th>
+                <th>2nd UT</th>
+                <th>Annual</th>
+                <th>Total</th>
+                <th rowspan="2">Grade</th>
+              </tr>
+              <tr class="fm">
+                <th>${esc(colHeadFm(0))}</th>
+                <th>${esc(colHeadFm(1))}</th>
+                <th>${esc(colHeadFm(2))}</th>
+                <th>${esc(colHeadFm(3))}</th>
+                <th>${esc(rowHeadFm)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(evRes.rows || []).map(row => `
+                <tr data-repeat="subjects">
+                  <td class="sub" data-field="subject_name">${esc(row.s)}</td>
+                  <td data-field="ut1_marks">${_iesFormatMarkCell(row.vals[0])}</td>
+                  <td data-field="hy_marks">${_iesFormatMarkCell(row.vals[1])}</td>
+                  <td data-field="ut2_marks">${_iesFormatMarkCell(row.vals[2])}</td>
+                  <td data-field="annual_marks">${_iesFormatMarkCell(row.vals[3])}</td>
+                  <td class="tot" data-field="subject_total">${row.rowFm > 0 ? `${row.rowMo}<small>/${row.rowFm}</small>` : "-"}</td>
+                  <td data-field="subject_grade">${esc(row.rowGrade || "-")}</td>
+                </tr>
+              `).join("")}
+              <tr class="total">
+                <td class="sub">Grand Total</td>
+                <td><span data-field="ut1_total">${colTotalVal(0)}</span><small>/${colDenom(0)}</small></td>
+                <td><span data-field="hy_total">${colTotalVal(1)}</span><small>/${colDenom(1)}</small></td>
+                <td><span data-field="ut2_total">${colTotalVal(2)}</span><small>/${colDenom(2)}</small></td>
+                <td><span data-field="annual_total">${colTotalVal(3)}</span><small>/${colDenom(3)}</small></td>
+                <td><span data-field="grand_total">${evRes.totalFm > 0 ? evRes.totalMo : "-"}</span><small>/${grandDenom}</small></td>
+                <td data-field="overall_grade">${esc(evRes.grade || "-")}</td>
+              </tr>
+            </tbody>
+          </table>
 
-      <div class="ms-note">
-        Examinations entered: ${evRes.totalCount} of 28. Missing marks are left blank, not counted as zero.
-      </div>
+          <div class="ies-doc-summary">
+            <div><b>Percentage</b><span data-field="percentage">${evRes.pct !== null ? evRes.pct.toFixed(2) + "%" : "-"}</span></div>
+            <div><b>Result</b><span data-field="result">${esc(evRes.resultLabel || "PENDING")}</span></div>
+            <div><b>Rank in Class</b><span data-field="rank">${esc(classRank)}</span></div>
+            <div><b>Attendance</b><span data-field="attendance">${esc(attSummary.text)}</span></div>
+          </div>
 
-      <!-- Dual Signatures Matching Real Photo -->
-      <div class="ms-signatures">
-        <div class="signature-box">
-          <div class="signature-script" style="margin-bottom: 2px;">${SVG_SIGNATURE_CT}</div>
-          <div class="signature-line">Signature of Class Teacher</div>
+          ${promotedTo ? `<div class="ies-doc-line" data-optional="promoted_to">Promoted to Class: <b data-field="promoted_to">${esc(promotedTo)}</b></div>` : ""}
+          <div class="ies-doc-line">Remarks: <span data-field="remarks">${esc(remarksText)}</span></div>
+          <div class="ies-doc-grade-key">AB = Absent. Grading scale: <span data-field="grade_scale_text">A+ (90-100), A (80-89), B+ (70-79), B (60-69), C (50-59), D (35-49), E (below 35)</span></div>
+
+          <div class="ies-doc-spacer"></div>
+
+          <div class="ies-doc-sign-row">
+            <div class="ies-doc-sig-wrap">
+              <div class="ies-doc-sig-img">${sigCtHtml}</div>
+              <div class="ies-doc-sig">Class Teacher</div>
+            </div>
+            <div class="ies-doc-seal">${sealHtml}</div>
+            <div class="ies-doc-sig-wrap">
+              <div class="ies-doc-sig-img">${sigHmHtml}</div>
+              <div class="ies-doc-sig">Principal<small>Ideal English School</small></div>
+            </div>
+          </div>
+
+          <div class="ies-doc-foot">
+            <div>
+              Document No.: <b data-field="document_no">${esc(docInfo.docNo)}</b>${dupBadge}<br>
+              Date of Issue: <span data-field="issue_date">${esc(issueDateDmy)}</span>
+              ${totalPages > 1 ? ` &middot; Page ${pageIndex}/${totalPages}` : ""}
+            </div>
+            <div class="vf">For verification, mail us at<br><a>${esc(schEmail)}</a> quoting the Document No.</div>
+          </div>
         </div>
-
-        <div class="signature-box">
-          <div class="signature-script" style="margin-bottom: 2px;">${SVG_SIGNATURE_HM}</div>
-          <div class="signature-line">Signature of Head Master</div>
-        </div>
       </div>
-
-      <!-- Footer URL and Page Number -->
-      <div class="ms-footer">
-        <span>https://erp.iesdholai.in/marksheet.php?class=${student.cls}</span>
-        <span>${pageIndex}/${totalPages}</span>
-      </div>
-    </div>
+    </section>
   `;
 }
 
-function openStudentMarksheet(studentId) {
-  const s = S.stu.find(x => x.id === studentId);
+function openStudentMarksheet(studentId, customOpts = {}) {
+  const s = (S.stu || []).find(x => Number(x.id) === Number(studentId));
   if (!s) return;
-  const sheetHtml = buildProgressReportHtml(s, 1, 1);
+  const sheetHtml = buildProgressReportHtml(s, 1, 1, customOpts);
 
   showModal(`
     <div class="modal-content modal-xl">
       <div class="modal-header">
-        <div class="modal-title">Progress Report Preview &middot; ${esc(s.name)}</div>
+        <div>
+          <div class="modal-title">Annual Progress Report &middot; ${esc(s.name)}</div>
+          <small style="color:var(--text-muted);">Class ${rom(s.cls)} (${esc(s.sec || "A")}) &middot; Roll #${s.roll} &middot; Adm No: ${esc(s.adm)}</small>
+        </div>
         <button class="modal-close" onclick="closeModal()">&times;</button>
       </div>
-      <div class="modal-body" id="marksheetPreviewContainer" style="background: #eef2f8; padding: 20px;">
-        ${sheetHtml}
+      <div style="padding:10px 20px; background:var(--bg-subtle-panel); border-bottom:1px solid var(--border-subtle); display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="msCustomRemarkInput" class="form-control" placeholder="Optional custom Teacher/Principal remark..." value="${esc(customOpts.remarks || "")}" style="flex:1; min-width:220px; height:32px; font-size:12px;">
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openStudentMarksheet(${s.id}, { remarks: document.getElementById('msCustomRemarkInput').value })">Apply Remark</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="openStudentMarksheet(${s.id}, { remarks: document.getElementById('msCustomRemarkInput').value, forceFresh: true })" title="Generate a brand-new Document Number instead of Duplicate">Issue Fresh No.</button>
+      </div>
+      <div class="modal-body" style="background: #cbd5e1; padding: 18px; overflow: auto;">
+        <div class="ies-doc-preview-wrap" id="marksheetPreviewContainer">
+          ${sheetHtml}
+        </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary btn-sm" onclick="closeModal()">Close</button>
-        <button class="btn btn-primary btn-sm" onclick="printElementHtml($('#marksheetPreviewContainer').innerHTML, 'Progress Report - ' + '${esc(s.name)}')">
+        <button class="btn btn-primary btn-sm" data-print-title="${esc("Progress Report - " + (s.name || "Student"))}" onclick="printElementHtml(document.getElementById('marksheetPreviewContainer').innerHTML, this.getAttribute('data-print-title'))">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
           Print / Save as PDF
         </button>

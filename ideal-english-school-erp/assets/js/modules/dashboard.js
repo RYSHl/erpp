@@ -1515,6 +1515,19 @@ const core_FINANCIAL_REPORTS_META = [
 ];
 
 function core_renderFinancialTallyTab() {
+  if (typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted()) {
+    return `
+      <div class="card" style="margin-bottom: 20px; border: 1px solid var(--border-subtle);">
+        <div class="card-body" style="text-align: center; padding: 38px 20px;">
+          <div style="font-size: 32px; margin-bottom: 10px;">&#128274;</div>
+          <h3 style="margin: 0 0 8px 0; color: var(--text-main);">Financial Statements Restricted</h3>
+          <p style="margin: 0; color: var(--text-muted); font-size: 13px;">
+            Super Admin has enabled <b>Restrict Sensitive Financial Reports</b>. Only Admin and Super Admin roles may inspect or export financial statements.
+          </p>
+        </div>
+      </div>
+    `;
+  }
   const currentRep = core_FINANCIAL_REPORTS_META.find(r => r.key === core_activeFinancialReport) || core_FINANCIAL_REPORTS_META[0];
 
   return `
@@ -2036,6 +2049,10 @@ function core_buildFinancialReportBody(key) {
 }
 
 function core_printFinancialReport(key) {
+  if (typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted()) {
+    if (typeof showToast === "function") showToast("Sensitive financial reports are restricted by Super Admin.", "warning");
+    return;
+  }
   const currentRep = core_FINANCIAL_REPORTS_META.find(r => r.key === key) || core_FINANCIAL_REPORTS_META[0];
   const reportContent = core_buildFinancialReportBody(key);
 
@@ -2066,6 +2083,10 @@ function core_printFinancialReport(key) {
 }
 
 function core_exportFinancialReportCsv(key) {
+  if (typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted()) {
+    if (typeof showToast === "function") showToast("Sensitive financial exports are restricted by Super Admin.", "warning");
+    return;
+  }
   const currentRep = core_FINANCIAL_REPORTS_META.find(r => r.key === key) || core_FINANCIAL_REPORTS_META[0];
   let csv = `Report Name,"${currentRep.label}"\nSession,"${AY}"\nDate,"${today()}"\n\n`;
 
@@ -2771,151 +2792,181 @@ function renderDashboard() {
   const staffMarkedCount = S.stf.filter(s => core_normalizeAttCode(staffTodayRec[s.id] !== undefined ? staffTodayRec[s.id] : staffTodayRec[String(s.id)]) !== null).length;
   const staffAttPct = staffMarkedCount > 0 ? Math.round((staffPresentCount / staffMarkedCount) * 100) : null;
 
+  const dashCfg = (S.superadmin && S.superadmin.dashboardConfigs && S.superadmin.dashboardConfigs[currentRole]) || {};
+  const dashWidgets = dashCfg.widgets || {};
+  const dashShortcuts = dashCfg.shortcuts || {};
+  const isWidgetOn = k => dashWidgets[k] !== false;
+  const isShortcutOn = fk => {
+    const low = String(fk || "").toLowerCase();
+    const up = String(fk || "").toUpperCase();
+    if (dashShortcuts[low] !== undefined) return dashShortcuts[low] !== false;
+    if (dashShortcuts[up] !== undefined) return dashShortcuts[up] !== false;
+    return true;
+  };
+  const isModActive = mk => (typeof sa_isModuleActive === "function" ? sa_isModuleActive(mk) : true);
+  const isSensitiveRestricted = typeof core_isSensitiveFinancialRestricted === "function" && core_isSensitiveFinancialRestricted();
+  const globalBannerHtml = typeof core_renderGlobalBannerMarkup === "function" ? core_renderGlobalBannerMarkup() : "";
+  const customWelcomeSub = dashCfg.welcomeMsg
+    ? `<div style="font-size:12.5px; color:var(--info); font-weight:600; margin-top:4px;">${esc(dashCfg.welcomeMsg)}</div>`
+    : "";
+
   // Render Header Banner
   $("#headerBanner").innerHTML = `
     <div class="banner-top">
       <div>
         <h1 class="banner-title">Welcome, ${esc(currentRole)}</h1>
         <p class="banner-sub">Ideal English School Administration &middot; Dholai Bazaar &middot; Session ${AY} &middot; Today is ${new Date().toLocaleDateString('en-IN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+        ${customWelcomeSub}
       </div>
       <div class="banner-actions">
-        <button class="btn btn-primary btn-sm" onclick="navigateTo('fee')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-          Collect Fee
-        </button>
-        <button class="btn btn-warning btn-sm" onclick="navigateTo('att')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
-          Mark Attendance
-        </button>
+        ${isModActive("fee") ? `
+          <button class="btn btn-primary btn-sm" onclick="navigateTo('fee')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
+            Collect Fee
+          </button>
+        ` : ""}
+        ${isModActive("att") ? `
+          <button class="btn btn-warning btn-sm" onclick="navigateTo('att')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            Mark Attendance
+          </button>
+        ` : ""}
       </div>
     </div>
   `;
 
-  // Render CoreUI 4-Color Vibrant Stat Cards
-  $("#statCards").innerHTML = `
-    <!-- Card 1: Purple (Students) -->
-    <div class="stat-card-coreui purple" style="cursor: pointer;" onclick="core_setOverviewTab('enrolled_students')" title="View Enrolled Students (Flowchart)">
-      <div class="sc-header">
-        <div class="sc-metric-wrap">
-          <div class="sc-value">${S.stu.length}</div>
-          <div class="sc-change">(-12.4% &darr;)</div>
+  // Render CoreUI 4-Color Vibrant Stat Cards (respecting Super Admin widget config)
+  const statCardsEl = $("#statCards");
+  if (!isWidgetOn("statCards")) {
+    statCardsEl.innerHTML = "";
+    statCardsEl.style.display = "none";
+  } else {
+    statCardsEl.style.display = "";
+    statCardsEl.innerHTML = `
+      <!-- Card 1: Purple (Students) -->
+      <div class="stat-card-coreui purple" style="cursor: pointer;" onclick="core_setOverviewTab('enrolled_students')" title="View Enrolled Students (Flowchart)">
+        <div class="sc-header">
+          <div class="sc-metric-wrap">
+            <div class="sc-value">${S.stu.length}</div>
+            <div class="sc-change">(-12.4% &darr;)</div>
+          </div>
+          <button class="sc-menu-btn" title="View Student Options" onclick="event.stopPropagation(); core_setOverviewTab('enrolled_students')">&vellip;</button>
         </div>
-        <button class="sc-menu-btn" title="View Student Options" onclick="event.stopPropagation(); core_setOverviewTab('enrolled_students')">&vellip;</button>
+        <div class="sc-title">Enrolled Students</div>
+        <div class="sc-chart-wrap">
+          <svg viewBox="0 0 300 50" preserveAspectRatio="none">
+            <path d="M0,35 Q35,10 70,26 T140,16 T210,32 T270,12 T300,22" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5"/>
+            <circle cx="70" cy="26" r="3.5" fill="#ffffff"/>
+            <circle cx="140" cy="16" r="3.5" fill="#ffffff"/>
+            <circle cx="210" cy="32" r="3.5" fill="#ffffff"/>
+            <circle cx="270" cy="12" r="3.5" fill="#ffffff"/>
+          </svg>
+        </div>
       </div>
-      <div class="sc-title">Enrolled Students</div>
-      <div class="sc-chart-wrap">
-        <svg viewBox="0 0 300 50" preserveAspectRatio="none">
-          <path d="M0,35 Q35,10 70,26 T140,16 T210,32 T270,12 T300,22" fill="none" stroke="rgba(255,255,255,0.4)" stroke-width="2.5"/>
-          <circle cx="70" cy="26" r="3.5" fill="#ffffff"/>
-          <circle cx="140" cy="16" r="3.5" fill="#ffffff"/>
-          <circle cx="210" cy="32" r="3.5" fill="#ffffff"/>
-          <circle cx="270" cy="12" r="3.5" fill="#ffffff"/>
-        </svg>
-      </div>
-    </div>
 
-    <!-- Card 2: Blue (Income / Fees) -->
-    <div class="stat-card-coreui blue" style="cursor: pointer;" onclick="core_setOverviewTab('fee_center')" title="View Fee Center (Flowchart)">
-      <div class="sc-header">
-        <div class="sc-metric-wrap">
-          <div class="sc-value">${rs(monthCollected)}</div>
-          <div class="sc-change">(40.9% &uarr;)</div>
+      <!-- Card 2: Blue (Income / Fees) -->
+      <div class="stat-card-coreui blue" style="cursor: pointer;" onclick="core_setOverviewTab('fee_center')" title="View Fee Center (Flowchart)">
+        <div class="sc-header">
+          <div class="sc-metric-wrap">
+            <div class="sc-value">${isSensitiveRestricted ? "Restricted" : rs(monthCollected)}</div>
+            <div class="sc-change">${isSensitiveRestricted ? "(Locked by Admin)" : "(40.9% &uarr;)"}</div>
+          </div>
+          <button class="sc-menu-btn" title="View Fee Center" onclick="event.stopPropagation(); core_setOverviewTab('fee_center')">&vellip;</button>
         </div>
-        <button class="sc-menu-btn" title="View Fee Center" onclick="event.stopPropagation(); core_setOverviewTab('fee_center')">&vellip;</button>
+        <div class="sc-title">Fee Realization (${currentMonth})</div>
+        <div class="sc-chart-wrap">
+          <svg viewBox="0 0 300 50" preserveAspectRatio="none">
+            <path d="M0,40 Q40,30 80,18 T160,28 T240,12 T300,22" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2.5"/>
+            <circle cx="80" cy="18" r="3.5" fill="#ffffff"/>
+            <circle cx="160" cy="28" r="3.5" fill="#ffffff"/>
+            <circle cx="240" cy="12" r="3.5" fill="#ffffff"/>
+          </svg>
+        </div>
       </div>
-      <div class="sc-title">Fee Realization (${currentMonth})</div>
-      <div class="sc-chart-wrap">
-        <svg viewBox="0 0 300 50" preserveAspectRatio="none">
-          <path d="M0,40 Q40,30 80,18 T160,28 T240,12 T300,22" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="2.5"/>
-          <circle cx="80" cy="18" r="3.5" fill="#ffffff"/>
-          <circle cx="160" cy="28" r="3.5" fill="#ffffff"/>
-          <circle cx="240" cy="12" r="3.5" fill="#ffffff"/>
-        </svg>
-      </div>
-    </div>
 
-    <!-- Card 3: Yellow (Attendance) -->
-    <div class="stat-card-coreui yellow" style="cursor: pointer;" onclick="core_setOverviewTab('attendance')" title="View Attendance Tracking (Flowchart)">
-      <div class="sc-header">
-        <div class="sc-metric-wrap">
-          <div class="sc-value">${attDisplayVal}</div>
-          <div class="sc-change">${attChangeText}</div>
+      <!-- Card 3: Yellow (Attendance) -->
+      <div class="stat-card-coreui yellow" style="cursor: pointer;" onclick="core_setOverviewTab('attendance')" title="View Attendance Tracking (Flowchart)">
+        <div class="sc-header">
+          <div class="sc-metric-wrap">
+            <div class="sc-value">${attDisplayVal}</div>
+            <div class="sc-change">${attChangeText}</div>
+          </div>
+          <button class="sc-menu-btn" title="View Attendance" onclick="event.stopPropagation(); core_setOverviewTab('attendance')">&vellip;</button>
         </div>
-        <button class="sc-menu-btn" title="View Attendance" onclick="event.stopPropagation(); core_setOverviewTab('attendance')">&vellip;</button>
+        <div class="sc-title">Daily Student Attendance</div>
+        <div class="sc-chart-wrap">
+          <svg viewBox="0 0 300 50" preserveAspectRatio="none">
+            <path d="M0,15 Q80,15 150,30 T300,42" fill="none" stroke="rgba(28,32,43,0.3)" stroke-width="3"/>
+          </svg>
+        </div>
       </div>
-      <div class="sc-title">Daily Student Attendance</div>
-      <div class="sc-chart-wrap">
-        <svg viewBox="0 0 300 50" preserveAspectRatio="none">
-          <path d="M0,15 Q80,15 150,30 T300,42" fill="none" stroke="rgba(28,32,43,0.3)" stroke-width="3"/>
-        </svg>
-      </div>
-    </div>
 
-    <!-- Card 4: Coral (Dues / Balance) -->
-    <div class="stat-card-coreui coral" style="cursor: pointer;" onclick="core_setOverviewTab('fee_center'); core_setFeeTab('pending_dues');" title="View Pending Fee Dues (Flowchart)">
-      <div class="sc-header">
-        <div class="sc-metric-wrap">
-          <div class="sc-value">${rs(totalDues)}</div>
-          <div class="sc-change">(-23.6% &darr;)</div>
+      <!-- Card 4: Coral (Dues / Balance) -->
+      <div class="stat-card-coreui coral" style="cursor: pointer;" onclick="core_setOverviewTab('fee_center'); core_setFeeTab('pending_dues');" title="View Pending Fee Dues (Flowchart)">
+        <div class="sc-header">
+          <div class="sc-metric-wrap">
+            <div class="sc-value">${isSensitiveRestricted ? "Restricted" : rs(totalDues)}</div>
+            <div class="sc-change">${isSensitiveRestricted ? "(Locked by Admin)" : "(-23.6% &darr;)"}</div>
+          </div>
+          <button class="sc-menu-btn" title="View Dues Ledger" onclick="event.stopPropagation(); core_setOverviewTab('fee_center'); core_setFeeTab('pending_dues');">&vellip;</button>
         </div>
-        <button class="sc-menu-btn" title="View Dues Ledger" onclick="event.stopPropagation(); core_setOverviewTab('fee_center'); core_setFeeTab('pending_dues');">&vellip;</button>
+        <div class="sc-title">Pending Fee Dues</div>
+        <div class="sc-chart-wrap">
+          <svg viewBox="0 0 300 50" preserveAspectRatio="none">
+            <rect x="10" y="22" width="6" height="28" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="25" y="12" width="6" height="38" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="40" y="26" width="6" height="24" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="55" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="70" y="6" width="6" height="44" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="85" y="20" width="6" height="30" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="100" y="14" width="6" height="36" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="115" y="24" width="6" height="26" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="130" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="145" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="160" y="30" width="6" height="20" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="175" y="12" width="6" height="38" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="190" y="18" width="6" height="32" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="205" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="220" y="20" width="6" height="30" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="235" y="14" width="6" height="36" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="250" y="26" width="6" height="24" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="265" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
+            <rect x="280" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
+          </svg>
+        </div>
       </div>
-      <div class="sc-title">Pending Fee Dues</div>
-      <div class="sc-chart-wrap">
-        <svg viewBox="0 0 300 50" preserveAspectRatio="none">
-          <rect x="10" y="22" width="6" height="28" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="25" y="12" width="6" height="38" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="40" y="26" width="6" height="24" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="55" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="70" y="6" width="6" height="44" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="85" y="20" width="6" height="30" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="100" y="14" width="6" height="36" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="115" y="24" width="6" height="26" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="130" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="145" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="160" y="30" width="6" height="20" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="175" y="12" width="6" height="38" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="190" y="18" width="6" height="32" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="205" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="220" y="20" width="6" height="30" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="235" y="14" width="6" height="36" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="250" y="26" width="6" height="24" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="265" y="16" width="6" height="34" fill="rgba(255,255,255,0.45)" rx="2"/>
-          <rect x="280" y="8" width="6" height="42" fill="rgba(255,255,255,0.45)" rx="2"/>
-        </svg>
-      </div>
-    </div>
-  `;
+    `;
+  }
 
   // Flowchart sub-tabs check
   if (core_activeOverviewTab === "enrolled_students") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderEnrolledStudentsTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderEnrolledStudentsTab();
     return;
   }
   if (core_activeOverviewTab === "fee_center") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderFeeCenterTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderFeeCenterTab();
     return;
   }
   if (core_activeOverviewTab === "attendance") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderAttendanceTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderAttendanceTab();
     return;
   }
   if (core_activeOverviewTab === "financial_tally") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderFinancialTallyTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderFinancialTallyTab();
     return;
   }
   if (core_activeOverviewTab === "printing_point") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderPrintingPointTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderPrintingPointTab();
     return;
   }
   if (core_activeOverviewTab === "notices") {
-    $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderNoticesTab();
+    $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderNoticesTab();
     return;
   }
 
   // Default: Overview Matrix + Executive Flow Hub Navigator + Telemetry
-  $("#pageContent").innerHTML = core_renderOverviewSubTabs() + core_renderFlowchartNavigator() + `
-﻿
+  $("#pageContent").innerHTML = globalBannerHtml + core_renderOverviewSubTabs() + core_renderFlowchartNavigator() + `
+    ${isWidgetOn("fastDesk") ? `
     <!-- User-Friendly Fast-Track Desk & Instant Student Search -->
     <div class="fast-desk-card">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
@@ -2927,35 +2978,47 @@ function renderDashboard() {
           <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">Instant student search, fee collection, and daily administrative shortcuts</div>
         </div>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button class="quick-action-pill" onclick="openAddStudentModal()" title="Admit Student (Press F1)">
-            <span style="color: var(--success); font-size: 14px;">+</span>
-            <span>Admit Student</span>
-            <span class="shortcut-badge">F1</span>
-          </button>
-          <button class="quick-action-pill" onclick="navigateTo('fee')" title="Collect Fee Counter (Press F2)">
-            <span style="color: var(--info); font-size: 14px;">&#128179;</span>
-            <span>Fee Counter</span>
-            <span class="shortcut-badge">F2</span>
-          </button>
-          <button class="quick-action-pill" onclick="navigateTo('att')" title="Mark Today's Attendance (Press F3)">
-            <span style="color: var(--warning); font-size: 14px;">&#9989;</span>
-            <span>Attendance</span>
-            <span class="shortcut-badge">F3</span>
-          </button>
-                    <button class="quick-action-pill" onclick="navigateTo('acad')" title="Academic Management Flow Hub (Press F5)">
-            <span style="color: #6366f1; font-size: 14px;">&#127891;</span>
-            <span>Academic Hub</span>
-            <span class="shortcut-badge">F5</span>
-          </button>
-          <button class="quick-action-pill" onclick="navigateTo('exm')"' title="Record 4-Evaluation Marks (Press F4)">
-            <span style="color: #807fe2; font-size: 14px;">&#128221;</span>
-            <span>4-Ev Marks</span>
-            <span class="shortcut-badge">F4</span>
-          </button>
-          <button class="quick-action-pill" onclick="navigateTo('prc')" title="Print Centre (Reports/ID Cards)">
-            <span style="color: var(--info); font-size: 14px;">&#128438;</span>
-            <span>Print Centre</span>
-          </button>
+          ${isModActive("adm") ? `
+            <button class="quick-action-pill" onclick="openAddStudentModal()" title="Admit Student${isShortcutOn("F1") ? " (Press F1)" : ""}">
+              <span style="color: var(--success); font-size: 14px;">+</span>
+              <span>Admit Student</span>
+              ${isShortcutOn("F1") ? `<span class="shortcut-badge">F1</span>` : ""}
+            </button>
+          ` : ""}
+          ${isModActive("fee") ? `
+            <button class="quick-action-pill" onclick="navigateTo('fee')" title="Collect Fee Counter${isShortcutOn("F2") ? " (Press F2)" : ""}">
+              <span style="color: var(--info); font-size: 14px;">&#128179;</span>
+              <span>Fee Counter</span>
+              ${isShortcutOn("F2") ? `<span class="shortcut-badge">F2</span>` : ""}
+            </button>
+          ` : ""}
+          ${isModActive("att") ? `
+            <button class="quick-action-pill" onclick="navigateTo('att')" title="Mark Today's Attendance${isShortcutOn("F3") ? " (Press F3)" : ""}">
+              <span style="color: var(--warning); font-size: 14px;">&#9989;</span>
+              <span>Attendance</span>
+              ${isShortcutOn("F3") ? `<span class="shortcut-badge">F3</span>` : ""}
+            </button>
+          ` : ""}
+          ${isModActive("acad") ? `
+            <button class="quick-action-pill" onclick="navigateTo('acad')" title="Academic Management Flow Hub${isShortcutOn("F5") ? " (Press F5)" : ""}">
+              <span style="color: #6366f1; font-size: 14px;">&#127891;</span>
+              <span>Academic Hub</span>
+              ${isShortcutOn("F5") ? `<span class="shortcut-badge">F5</span>` : ""}
+            </button>
+          ` : ""}
+          ${isModActive("exm") ? `
+            <button class="quick-action-pill" onclick="navigateTo('exm')" title="Record 4-Evaluation Marks${isShortcutOn("F4") ? " (Press F4)" : ""}">
+              <span style="color: #807fe2; font-size: 14px;">&#128221;</span>
+              <span>4-Ev Marks</span>
+              ${isShortcutOn("F4") ? `<span class="shortcut-badge">F4</span>` : ""}
+            </button>
+          ` : ""}
+          ${isModActive("prc") ? `
+            <button class="quick-action-pill" onclick="navigateTo('prc')" title="Print Centre (Reports/ID Cards)">
+              <span style="color: var(--info); font-size: 14px;">&#128438;</span>
+              <span>Print Centre</span>
+            </button>
+          ` : ""}
         </div>
       </div>
 
@@ -2966,7 +3029,9 @@ function renderDashboard() {
       </div>
       <div id="quickDeskResults" style="display: none; margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--border-subtle);"></div>
     </div>
+    ` : ""}
 
+    ${isWidgetOn("trafficChart") ? `
     <!-- CoreUI Traffic & Performance Analytics Overview Card -->
     <div class="traffic-card">
       <div class="traffic-header">
@@ -3061,8 +3126,8 @@ function renderDashboard() {
         </div>
         <div class="tf-metric-item">
           <div class="tf-label">Fee Realization</div>
-          <div class="tf-val">${rs(monthCollected)} (85%)</div>
-          <div class="tf-bar"><div class="tf-bar-fill" style="width: 85%; background: var(--info);"></div></div>
+          <div class="tf-val">${isSensitiveRestricted ? "Restricted" : rs(monthCollected) + " (85%)"}</div>
+          <div class="tf-bar"><div class="tf-bar-fill" style="width: ${isSensitiveRestricted ? 0 : 85}%; background: var(--info);"></div></div>
         </div>
         <div class="tf-metric-item">
           <div class="tf-label">Staff Duty Attendance</div>
@@ -3081,9 +3146,12 @@ function renderDashboard() {
         </div>
       </div>
     </div>
+    ` : ""}
 
     <!-- FEATURE COMBINATION ROW 1: Classroom Activity Focus (from Pictures file) & Latest Notices -->
-    <div class="grid-2-1">
+    ${(isWidgetOn("classFocus") || isWidgetOn("noticesFeed")) ? `
+    <div class="${isWidgetOn("classFocus") && isWidgetOn("noticesFeed") ? "grid-2-1" : "portal-col-stack"}">
+      ${isWidgetOn("classFocus") ? `
       <!-- Classroom Activity Summary with dashClassSelect and 360 Profile -->
       <div class="card">
         <div class="card-header">
@@ -3149,7 +3217,9 @@ function renderDashboard() {
           </div>
         </div>
       </div>
+      ` : ""}
 
+      ${isWidgetOn("noticesFeed") ? `
       <!-- Notices Card -->
       <div class="card">
         <div class="card-header">
@@ -3172,10 +3242,14 @@ function renderDashboard() {
           `).join("") || `<div style="text-align: center; color: var(--text-muted); padding: 24px;">No published notices.</div>`}
         </div>
       </div>
+      ` : ""}
     </div>
+    ` : ""}
 
     <!-- FEATURE COMBINATION ROW 2: Recent Fee Receipts (with Print Receipt Button) & Live Audit Log -->
-    <div class="grid-1-1">
+    ${(isWidgetOn("receiptsFeed") || isWidgetOn("auditStream")) ? `
+    <div class="${isWidgetOn("receiptsFeed") && isWidgetOn("auditStream") ? "grid-1-1" : "portal-col-stack"}">
+      ${isWidgetOn("receiptsFeed") ? `
       <!-- Recent Fee Receipts with viewReceiptModal button -->
       <div class="card">
         <div class="card-header">
@@ -3186,6 +3260,11 @@ function renderDashboard() {
           <button class="btn btn-outline btn-sm" onclick="navigateTo('fee')">Fee Counter</button>
         </div>
         <div class="card-body" style="padding: 0;">
+          ${isSensitiveRestricted ? `
+            <div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 12.5px;">
+              &#128274; Fee inflow figures and vouchers are hidden while <b>Restrict Sensitive Financial Reports</b> is enabled.
+            </div>
+          ` : `
           <div class="table-responsive">
             <table class="argon-table">
               <thead>
@@ -3217,9 +3296,12 @@ function renderDashboard() {
               </tbody>
             </table>
           </div>
+          `}
         </div>
       </div>
+      ` : ""}
 
+      ${isWidgetOn("auditStream") ? `
       <!-- Live Administrative Audit Log (from Pictures file) -->
       <div class="card">
         <div class="card-header">
@@ -3258,7 +3340,9 @@ function renderDashboard() {
           </div>
         </div>
       </div>
+      ` : ""}
     </div>
+    ` : ""}
 
     ${(() => {
       const proxyList = Array.isArray(S.proxies) ? S.proxies : [];
@@ -3326,7 +3410,9 @@ function renderDashboard() {
     })()}
 
     <!-- FEATURE COMBINATION ROW 3: Class-wise Attendance & Academic Calendar -->
-    <div class="grid-1-1">
+    ${(isWidgetOn("classFocus") || isWidgetOn("calendar")) ? `
+    <div class="${isWidgetOn("classFocus") && isWidgetOn("calendar") ? "grid-1-1" : "portal-col-stack"}">
+      ${isWidgetOn("classFocus") ? `
       <div class="card">
         <div class="card-header">
           <div>
@@ -3360,7 +3446,9 @@ function renderDashboard() {
           </div>
         </div>
       </div>
+      ` : ""}
 
+      ${isWidgetOn("calendar") ? `
       <div class="card">
         <div class="card-header">
           <div>
@@ -3401,7 +3489,9 @@ function renderDashboard() {
           </div>
         </div>
       </div>
+      ` : ""}
     </div>
+    ` : ""}
   `;
 
   // Attach dashboard class filter change (from Pictures file)
@@ -3489,6 +3579,12 @@ function renderTeacherWorkspace() {
     { label: "Teacher Workspace" }
   ]);
 
+  const dashCfg = (S.superadmin && S.superadmin.dashboardConfigs && S.superadmin.dashboardConfigs[currentRole]) || {};
+  const globalBannerHtml = typeof core_renderGlobalBannerMarkup === "function" ? core_renderGlobalBannerMarkup() : "";
+  const customWelcomeSub = dashCfg.welcomeMsg
+    ? `<div style="font-size:12.5px; color:var(--info); font-weight:600; margin-top:4px;">${esc(dashCfg.welcomeMsg)}</div>`
+    : "";
+
   $("#headerBanner").innerHTML = `
     <div class="banner-top">
       <div>
@@ -3504,6 +3600,7 @@ function renderTeacherWorkspace() {
         <p class="banner-sub">${esc(teacher.desig || "FACULTY")} &middot; Specialization: <b>${esc(teacher.spec || "Core Subjects")}</b> &middot; ${isClassTeacher
           ? `Assigned Register: <b>Class ${rom(assignedClass)} (${myStudents.length} Students)</b>`
           : `Role: <b>Subject Teacher</b> (Morning student attendance is restricted to Class Teachers)`}</p>
+        ${customWelcomeSub}
       </div>
       <div class="banner-actions">
         ${isClassTeacher ? `
@@ -3516,16 +3613,21 @@ function renderTeacherWorkspace() {
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
           New Assignment
         </button>
-        <button class="btn btn-success btn-sm" onclick="navigateTo('tproxy')">
-          &#128218; Log Proxy Class
-        </button>
-        <button class="btn btn-secondary btn-sm" onclick="navigateTo('tprof')">My Profile</button>
+        ${(typeof sa_isModuleActive !== "function" || sa_isModuleActive("tproxy")) ? `
+          <button class="btn btn-success btn-sm" onclick="navigateTo('tproxy')">
+            &#128218; Log Proxy Class
+          </button>
+        ` : ""}
+        ${(typeof sa_isModuleActive !== "function" || sa_isModuleActive("tprof")) ? `
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('tprof')">My Profile</button>
+        ` : ""}
         <button class="btn btn-outline btn-sm" onclick="openChangePasswordModal()">Change Password</button>
       </div>
     </div>
   `;
 
   // Teacher Stat Chips
+  $("#statCards").style.display = "";
   $("#statCards").innerHTML = `
     ${isClassTeacher ? `
       <div class="stat-card" style="border-top:3px solid #3b82f6;">
@@ -3585,7 +3687,7 @@ function renderTeacherWorkspace() {
   `;
 
   // Main Workspace Panels
-  $("#pageContent").innerHTML = `
+  $("#pageContent").innerHTML = globalBannerHtml + `
     <div class="portal-main-grid">
       <!-- Left Column: Timetable & Assignments -->
       <div class="portal-col-stack">
@@ -4174,6 +4276,12 @@ function renderStudentLearning() {
     { label: "My Learning & Portal" }
   ]);
 
+  const dashCfg = (S.superadmin && S.superadmin.dashboardConfigs && S.superadmin.dashboardConfigs[currentRole]) || {};
+  const globalBannerHtml = typeof core_renderGlobalBannerMarkup === "function" ? core_renderGlobalBannerMarkup() : "";
+  const customWelcomeSub = dashCfg.welcomeMsg
+    ? `<div style="font-size:12.5px; color:var(--info); font-weight:600; margin-top:4px;">${esc(dashCfg.welcomeMsg)}</div>`
+    : "";
+
   $("#headerBanner").innerHTML = `
     <div class="banner-top">
       <div>
@@ -4184,6 +4292,7 @@ function renderStudentLearning() {
         </div>
         <h1 class="banner-title">Welcome, ${esc(s.name)}</h1>
         <p class="banner-sub">Admission No: <b>${esc(s.adm)}</b> &middot; Class: <b>Class ${rom(s.cls)}-${s.sec || 'A'}</b> &middot; Roll No: <b>#${s.roll}</b> &middot; Father: <b>${esc(s.father || 'Guardian')}</b></p>
+        ${customWelcomeSub}
       </div>
       <div class="banner-actions">
         <button class="btn btn-white btn-sm" onclick="openStudentAdmitCard(${s.id})">
@@ -4200,6 +4309,7 @@ function renderStudentLearning() {
   `;
 
   // Student Stat Chips
+  $("#statCards").style.display = "";
   $("#statCards").innerHTML = `
     <div class="stat-card" style="border-top:3px solid ${attAccentColor}; cursor:pointer;" onclick="openStudentAttendanceHistory(${s.id})" title="Click to view Daily Attendance History">
       <div class="stat-content">
@@ -4241,7 +4351,7 @@ function renderStudentLearning() {
   `;
 
   // Student Main View
-  $("#pageContent").innerHTML = `
+  $("#pageContent").innerHTML = globalBannerHtml + `
     <div class="portal-main-grid">
       <!-- Left Column: Timetable & Academic Progress -->
       <div class="portal-col-stack">

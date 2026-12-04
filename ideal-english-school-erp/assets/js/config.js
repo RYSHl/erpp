@@ -6,6 +6,11 @@ const AY = "2026-27";
 const SCHOOL_NAME = "IDEAL ENGLISH SCHOOL";
 const SCHOOL_LOC = "DHOLAI BAZAAR, DHOLAI";
 const SCHOOL_FULL_ADDR = "Dholai Bazar, Saptagram, Sadagram, Cachar, Assam - 788114";
+const SCHOOL_AFFILIATION = "Affiliated with Assam State School Education Board, Div-I";
+const SCHOOL_DOC_ADDR = "SADAGRAM, DHOLAI CO DISTRICT, CACHAR - 788114";
+const SCHOOL_UDISE = "18210306507";
+const SCHOOL_CODE = "05H0972";
+const SCHOOL_VERIFY_EMAIL = "ies.dholai@zohomail.in";
 const ESTD_YEAR = 1999;
 
 const CLS = ["Nursery", "LKG", "UKG", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
@@ -128,6 +133,19 @@ const DEFAULT_SYSTEM_TEMPLATES = [
     uploadedBy: "Super Admin",
     uploadedDate: "2026-11-15",
     description: "Institutional bonafide student status letter for administrative and scholarship use.",
+    mappings: {}
+  },
+  {
+    id: "tpl_char_default",
+    name: "Official Character Certificate",
+    category: "character",
+    format: "PDF",
+    fileData: null,
+    version: "1.0",
+    status: "active",
+    uploadedBy: "Super Admin",
+    uploadedDate: "2026-12-02",
+    description: "Official student character and conduct certificate with period of study and principal seal.",
     mappings: {}
   },
   {

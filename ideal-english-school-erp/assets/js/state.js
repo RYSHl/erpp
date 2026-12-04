@@ -177,6 +177,10 @@ function generateSeedDatabase() {
     iep: iep,
     proxies: [],
     pr: {},
+    docRegister: {
+      counters: { MS: 0, CC: 0, BC: 0, TC: 0 },
+      records: []
+    },
     log: log,
     cfg: {
       name: SCHOOL_NAME,
@@ -200,7 +204,7 @@ function generateSeedDatabase() {
 }
 
 // Load or initialize state
-let S = null;
+var S = null;
 try {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (raw) S = JSON.parse(raw);
@@ -244,6 +248,12 @@ function ensureAcademicState() {
   }
   if (!S.evMeta || typeof S.evMeta !== "object") {
     S.evMeta = {};
+  }
+  if (!S.docRegister || typeof S.docRegister !== "object") {
+    S.docRegister = { counters: { MS: 0, CC: 0, BC: 0, TC: 0 }, records: [] };
+  } else {
+    S.docRegister.counters = Object.assign({ MS: 0, CC: 0, BC: 0, TC: 0 }, S.docRegister.counters || {});
+    if (!Array.isArray(S.docRegister.records)) S.docRegister.records = [];
   }
 
   // 1. Subject Management Master List
@@ -1128,8 +1138,8 @@ ensureFinancePayrollState();
 
 
 // Global active view state
-let currentView = "dash";
-let currentRole = "Admin";
+var currentView = "dash";
+var currentRole = "Admin";
 
 
 let activeClass = "1";
